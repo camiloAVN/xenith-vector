@@ -61,6 +61,42 @@ enum MovementType {
   ADJUSTMENT
 }
 
+// ─── Quotes enums ─────────────────────────────────────────────────────────────
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  VIEWED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum QuoteItemType {
+  RENTAL
+  SERVICE
+  SALE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  PARTIALLY_PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  CREDIT_CARD
+  DEBIT_CARD
+  NEQUI
+  DAVIPLATA
+  OTHER
+}
+
 // ─── RFID enums ───────────────────────────────────────────────────────────────
 
 enum ReaderStatus {
@@ -126,22 +162,29 @@ model Tenant {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
-  modules        TenantModule[]
-  users          User[]
-  roles          Role[]
-  companies      Company[]
-  contacts       Contact[]
-  leads          Lead[]
-  deals          Deal[]
-  activities     Activity[]
-  categories     Category[]
-  products       Product[]
-  stockItems     StockItem[]
-  locations      Location[]
-  stockMovements StockMovement[]
-  rfidTags       RfidTag[]
-  rfidReaders    RfidReader[]
-  rfidEvents     RfidEvent[]
+  modules          TenantModule[]
+  users            User[]
+  roles            Role[]
+  companies        Company[]
+  contacts         Contact[]
+  leads            Lead[]
+  deals            Deal[]
+  activities       Activity[]
+  categories       Category[]
+  products         Product[]
+  stockItems       StockItem[]
+  locations        Location[]
+  stockMovements   StockMovement[]
+  rfidTags         RfidTag[]
+  rfidReaders      RfidReader[]
+  rfidEvents       RfidEvent[]
+  quotes           Quote[]
+  quoteItems       QuoteItem[]
+  invoices         Invoice[]
+  invoiceItems     InvoiceItem[]
+  payments         Payment[]
+  quoteSequences   QuoteSequence[]
+  invoiceSequences InvoiceSequence[]
 }
 
 model TenantModule {
@@ -174,13 +217,16 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  tenant         Tenant?         @relation(fields: [tenantId], references: [id])
-  role           Role            @relation(fields: [roleId], references: [id])
-  refreshTokens  RefreshToken[]
-  auditLogs      AuditLog[]
-  assignedLeads  Lead[]          @relation("AssignedLeads")
-  activities     Activity[]      @relation("ActivityCreator")
-  stockMovements StockMovement[]
+  tenant          Tenant?         @relation(fields: [tenantId], references: [id])
+  role            Role            @relation(fields: [roleId], references: [id])
+  refreshTokens   RefreshToken[]
+  auditLogs       AuditLog[]
+  assignedLeads   Lead[]          @relation("AssignedLeads")
+  activities      Activity[]      @relation("ActivityCreator")
+  stockMovements  StockMovement[]
+  createdQuotes   Quote[]         @relation("QuoteCreator")
+  createdInvoices Invoice[]       @relation("InvoiceCreator")
+  createdPayments Payment[]       @relation("PaymentCreator")
 
   @@unique([tenantId, email])
   @@index([tenantId, isActive])
@@ -275,6 +321,8 @@ model Contact {
   leads      Lead[]
   activities Activity[]
   deals      Deal[]
+  quotes     Quote[]
+  invoices   Invoice[]
 
   @@index([tenantId, isActive])
   @@index([tenantId, companyId])
@@ -329,6 +377,7 @@ model Deal {
   contact    Contact?   @relation(fields: [contactId], references: [id])
   lead       Lead?      @relation(fields: [leadId], references: [id])
   activities Activity[]
+  quotes     Quote[]
 
   @@index([tenantId, stage])
 }
@@ -395,6 +444,7 @@ model Product {
   tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   category   Category?   @relation(fields: [categoryId], references: [id])
   stockItems StockItem[]
+  quoteItems QuoteItem[]
 
   @@unique([tenantId, sku])
   @@index([tenantId, categoryId])
@@ -523,4 +573,158 @@ model RfidEvent {
   reader RfidReader @relation(fields: [readerId], references: [id])
 
   @@index([tenantId, tagId, timestamp])
+}
+
+// ─── Quotes models ────────────────────────────────────────────────────────────
+
+model QuoteSequence {
+  id         String @id @default(uuid())
+  tenantId   String
+  prefix     String @default("COT")
+  lastNumber Int    @default(0)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, prefix])
+}
+
+model Quote {
+  id              String      @id @default(uuid())
+  tenantId        String
+  number          String
+  contactId       String
+  dealId          String?
+  title           String
+  status          QuoteStatus @default(DRAFT)
+  eventDate       DateTime?
+  eventLocation   String?
+  validUntil      DateTime?
+  subtotal        Decimal     @default(0) @db.Decimal(15, 2)
+  discountPercent Decimal     @default(0) @db.Decimal(5, 2)
+  discountAmount  Decimal     @default(0) @db.Decimal(15, 2)
+  taxPercent      Decimal     @default(19) @db.Decimal(5, 2)
+  taxAmount       Decimal     @default(0) @db.Decimal(15, 2)
+  total           Decimal     @default(0) @db.Decimal(15, 2)
+  notes           String?
+  internalNotes   String?
+  sentAt          DateTime?
+  acceptedAt      DateTime?
+  rejectedAt      DateTime?
+  rejectionReason String?
+  createdById     String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contact   Contact     @relation(fields: [contactId], references: [id])
+  deal      Deal?       @relation(fields: [dealId], references: [id])
+  createdBy User        @relation("QuoteCreator", fields: [createdById], references: [id])
+  items     QuoteItem[]
+  invoice   Invoice?
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@index([tenantId, contactId])
+}
+
+model QuoteItem {
+  id          String        @id @default(uuid())
+  tenantId    String
+  quoteId     String
+  type        QuoteItemType @default(SERVICE)
+  productId   String?
+  description String
+  quantity    Int           @default(1)
+  days        Int?
+  unitPrice   Decimal       @db.Decimal(15, 2)
+  discount    Decimal       @default(0) @db.Decimal(5, 2)
+  total       Decimal       @db.Decimal(15, 2)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quote   Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id])
+
+  @@index([quoteId, sortOrder])
+}
+
+// ─── Invoices models ──────────────────────────────────────────────────────────
+
+model InvoiceSequence {
+  id         String @id @default(uuid())
+  tenantId   String
+  prefix     String @default("FAC")
+  lastNumber Int    @default(0)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, prefix])
+}
+
+model Invoice {
+  id             String        @id @default(uuid())
+  tenantId       String
+  number         String
+  quoteId        String?       @unique
+  contactId      String
+  status         InvoiceStatus @default(DRAFT)
+  issueDate      DateTime      @default(now())
+  dueDate        DateTime
+  subtotal       Decimal       @db.Decimal(15, 2)
+  discountAmount Decimal       @default(0) @db.Decimal(15, 2)
+  taxPercent     Decimal       @default(19) @db.Decimal(5, 2)
+  taxAmount      Decimal       @db.Decimal(15, 2)
+  total          Decimal       @db.Decimal(15, 2)
+  paidAmount     Decimal       @default(0) @db.Decimal(15, 2)
+  notes          String?
+  createdById    String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quote     Quote?        @relation(fields: [quoteId], references: [id])
+  contact   Contact       @relation(fields: [contactId], references: [id])
+  createdBy User          @relation("InvoiceCreator", fields: [createdById], references: [id])
+  items     InvoiceItem[]
+  payments  Payment[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@index([tenantId, contactId])
+}
+
+model InvoiceItem {
+  id          String  @id @default(uuid())
+  tenantId    String
+  invoiceId   String
+  description String
+  quantity    Int     @default(1)
+  unitPrice   Decimal @db.Decimal(15, 2)
+  total       Decimal @db.Decimal(15, 2)
+  sortOrder   Int     @default(0)
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  tenantId    String
+  invoiceId   String
+  amount      Decimal       @db.Decimal(15, 2)
+  method      PaymentMethod @default(BANK_TRANSFER)
+  reference   String?
+  notes       String?
+  paidAt      DateTime
+  createdById String
+  createdAt   DateTime      @default(now())
+
+  tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice   Invoice @relation(fields: [invoiceId], references: [id])
+  createdBy User    @relation("PaymentCreator", fields: [createdById], references: [id])
+
+  @@index([invoiceId])
 }

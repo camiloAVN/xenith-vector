@@ -9,6 +9,10 @@ import {
   StockItemStatus,
   ItemCondition,
   MovementType,
+  QuoteStatus,
+  QuoteItemType,
+  InvoiceStatus,
+  PaymentMethod,
 } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
@@ -372,6 +376,202 @@ async function main() {
     }
   }
   console.log('✅ Inventory StockMovements created');
+
+  // ── Quotes & Invoices ─────────────────────────────────────────────────────
+
+  // Sequences
+  await prisma.quoteSequence.upsert({
+    where: { tenantId_prefix: { tenantId: tenant.id, prefix: 'COT' } },
+    update: {},
+    create: { tenantId: tenant.id, prefix: 'COT', lastNumber: 2 },
+  });
+  await prisma.invoiceSequence.upsert({
+    where: { tenantId_prefix: { tenantId: tenant.id, prefix: 'FAC' } },
+    update: {},
+    create: { tenantId: tenant.id, prefix: 'FAC', lastNumber: 1 },
+  });
+
+  const anaMartinez = contacts['Ana Martínez'];
+
+  // COT-001: Audio Boda Rodríguez - ACCEPTED
+  let cot001 = await prisma.quote.findFirst({ where: { tenantId: tenant.id, number: 'COT-001' } });
+  if (!cot001) {
+    cot001 = await prisma.quote.create({
+      data: {
+        tenantId: tenant.id,
+        number: 'COT-001',
+        contactId: anaMartinez.id,
+        title: 'Audio Boda Rodríguez',
+        status: QuoteStatus.ACCEPTED,
+        eventDate: new Date('2026-06-15'),
+        eventLocation: 'Club Campestre Bogotá',
+        validUntil: new Date('2026-04-01'),
+        discountPercent: 5,
+        taxPercent: 19,
+        subtotal: 0,
+        discountAmount: 0,
+        taxAmount: 0,
+        total: 0,
+        notes: 'Incluye montaje y desmontaje. Servicio completo de audio para ceremonia y recepción.',
+        createdById: tenantAdmin.id,
+        sentAt: new Date('2026-03-01'),
+        acceptedAt: new Date('2026-03-05'),
+      },
+    });
+
+    const cot001Items = [
+      { type: QuoteItemType.RENTAL, sku: 'SPK-QSC-K12', description: 'Parlante QSC K12.2 (par)', quantity: 2, days: 1, unitPrice: 80000 },
+      { type: QuoteItemType.RENTAL, sku: 'MIC-SM58', description: 'Micrófono Shure SM58', quantity: 4, days: 1, unitPrice: 25000 },
+      { type: QuoteItemType.SERVICE, sku: null, description: 'Técnico de audio (8 horas)', quantity: 1, days: null, unitPrice: 180000 },
+    ];
+
+    let subtotal001 = 0;
+    for (let i = 0; i < cot001Items.length; i++) {
+      const it = cot001Items[i];
+      const productId = it.sku ? products[it.sku]?.id ?? null : null;
+      const base = it.quantity * it.unitPrice * (it.days ?? 1);
+      const total = base;
+      subtotal001 += total;
+      await prisma.quoteItem.create({
+        data: {
+          tenantId: tenant.id,
+          quoteId: cot001.id,
+          type: it.type,
+          productId,
+          description: it.description,
+          quantity: it.quantity,
+          days: it.days ?? undefined,
+          unitPrice: it.unitPrice,
+          discount: 0,
+          total,
+          sortOrder: i,
+        },
+      });
+    }
+    const discountAmount001 = subtotal001 * 5 / 100;
+    const taxAmount001 = (subtotal001 - discountAmount001) * 19 / 100;
+    const total001 = subtotal001 - discountAmount001 + taxAmount001;
+    await prisma.quote.update({
+      where: { id: cot001.id },
+      data: { subtotal: subtotal001, discountAmount: discountAmount001, taxAmount: taxAmount001, total: total001 },
+    });
+    cot001 = await prisma.quote.findUniqueOrThrow({ where: { id: cot001.id } });
+  }
+  console.log('✅ COT-001 created');
+
+  // COT-002: Video Evento Corporativo Samsung - DRAFT
+  let cot002 = await prisma.quote.findFirst({ where: { tenantId: tenant.id, number: 'COT-002' } });
+  if (!cot002) {
+    cot002 = await prisma.quote.create({
+      data: {
+        tenantId: tenant.id,
+        number: 'COT-002',
+        contactId: anaMartinez.id,
+        title: 'Video Evento Corporativo Samsung',
+        status: QuoteStatus.DRAFT,
+        eventDate: new Date('2026-07-20'),
+        eventLocation: 'Centro de Convenciones Ágora',
+        validUntil: new Date('2026-04-15'),
+        discountPercent: 0,
+        taxPercent: 19,
+        subtotal: 0,
+        discountAmount: 0,
+        taxAmount: 0,
+        total: 0,
+        internalNotes: 'Cliente grande, considerar descuento corporativo.',
+        createdById: tenantAdmin.id,
+      },
+    });
+
+    const cot002Items = [
+      { type: QuoteItemType.RENTAL, sku: 'CAM-SONY-A7III', description: 'Cámara Sony A7III + lentes', quantity: 2, days: 2, unitPrice: 150000 },
+      { type: QuoteItemType.RENTAL, sku: 'LED-P3-1X1', description: 'Pantalla LED P3 Indoor 3x2m (6 módulos)', quantity: 6, days: 2, unitPrice: 200000 },
+    ];
+
+    let subtotal002 = 0;
+    for (let i = 0; i < cot002Items.length; i++) {
+      const it = cot002Items[i];
+      const productId = it.sku ? products[it.sku]?.id ?? null : null;
+      const base = it.quantity * it.unitPrice * (it.days ?? 1);
+      subtotal002 += base;
+      await prisma.quoteItem.create({
+        data: {
+          tenantId: tenant.id,
+          quoteId: cot002.id,
+          type: it.type,
+          productId,
+          description: it.description,
+          quantity: it.quantity,
+          days: it.days ?? undefined,
+          unitPrice: it.unitPrice,
+          discount: 0,
+          total: base,
+          sortOrder: i,
+        },
+      });
+    }
+    const taxAmount002 = subtotal002 * 19 / 100;
+    const total002 = subtotal002 + taxAmount002;
+    await prisma.quote.update({
+      where: { id: cot002.id },
+      data: { subtotal: subtotal002, taxAmount: taxAmount002, total: total002 },
+    });
+  }
+  console.log('✅ COT-002 created');
+
+  // FAC-001: Invoice from COT-001, status PAID
+  const existingInvoice = await prisma.invoice.findFirst({ where: { tenantId: tenant.id, number: 'FAC-001' } });
+  if (!existingInvoice) {
+    const quoteItems001 = await prisma.quoteItem.findMany({ where: { quoteId: cot001.id }, orderBy: { sortOrder: 'asc' } });
+    const fac001 = await prisma.invoice.create({
+      data: {
+        tenantId: tenant.id,
+        number: 'FAC-001',
+        quoteId: cot001.id,
+        contactId: anaMartinez.id,
+        status: InvoiceStatus.PAID,
+        issueDate: new Date('2026-03-06'),
+        dueDate: new Date('2026-04-06'),
+        subtotal: cot001.subtotal,
+        discountAmount: cot001.discountAmount,
+        taxPercent: cot001.taxPercent,
+        taxAmount: cot001.taxAmount,
+        total: cot001.total,
+        paidAmount: cot001.total,
+        notes: 'Pago recibido en su totalidad.',
+        createdById: tenantAdmin.id,
+      },
+    });
+
+    for (let i = 0; i < quoteItems001.length; i++) {
+      const qi = quoteItems001[i];
+      await prisma.invoiceItem.create({
+        data: {
+          tenantId: tenant.id,
+          invoiceId: fac001.id,
+          description: qi.description,
+          quantity: qi.quantity * (qi.days ?? 1),
+          unitPrice: qi.unitPrice,
+          total: qi.total,
+          sortOrder: i,
+        },
+      });
+    }
+
+    await prisma.payment.create({
+      data: {
+        tenantId: tenant.id,
+        invoiceId: fac001.id,
+        amount: Number(cot001.total),
+        method: PaymentMethod.BANK_TRANSFER,
+        reference: 'TRF-2026-0310-001',
+        notes: 'Transferencia bancaria Bancolombia',
+        paidAt: new Date('2026-03-10'),
+        createdById: tenantAdmin.id,
+      },
+    });
+  }
+  console.log('✅ FAC-001 created');
 
   console.log('🎉 Seed complete!');
 }

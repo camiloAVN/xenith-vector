@@ -238,6 +238,116 @@ export interface InventoryStats {
   lowStockProducts: Product[];
 }
 
+// ─── Quotes ───────────────────────────────────────────────────────────────────
+
+export interface Quote {
+  id: string;
+  tenantId: string;
+  number: string;
+  title: string;
+  contactId: string;
+  contact?: Contact;
+  dealId: string | null;
+  status: string;
+  eventDate: string | null;
+  eventLocation: string | null;
+  validUntil: string | null;
+  subtotal: number;
+  discountPercent: number;
+  discountAmount: number;
+  taxPercent: number;
+  taxAmount: number;
+  total: number;
+  notes: string | null;
+  internalNotes: string | null;
+  sentAt: string | null;
+  acceptedAt: string | null;
+  rejectedAt: string | null;
+  rejectionReason: string | null;
+  items?: QuoteItem[];
+  createdBy?: { firstName: string; lastName: string };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuoteItem {
+  id: string;
+  quoteId: string;
+  type: string;
+  productId: string | null;
+  product?: Product;
+  description: string;
+  quantity: number;
+  days: number | null;
+  unitPrice: number;
+  discount: number;
+  total: number;
+  sortOrder: number;
+}
+
+export interface Invoice {
+  id: string;
+  tenantId: string;
+  number: string;
+  quoteId: string | null;
+  quote?: { number: string; title: string };
+  contactId: string;
+  contact?: Contact;
+  status: string;
+  issueDate: string;
+  dueDate: string;
+  subtotal: number;
+  discountAmount: number;
+  taxPercent: number;
+  taxAmount: number;
+  total: number;
+  paidAmount: number;
+  notes: string | null;
+  items?: InvoiceItem[];
+  payments?: Payment[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InvoiceItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  sortOrder: number;
+}
+
+export interface Payment {
+  id: string;
+  invoiceId: string;
+  amount: number;
+  method: string;
+  reference: string | null;
+  notes: string | null;
+  paidAt: string;
+  createdAt: string;
+}
+
+export interface QuoteStats {
+  totalQuotes: number;
+  draftCount: number;
+  sentCount: number;
+  acceptedCount: number;
+  rejectedCount: number;
+  totalAcceptedValue: number;
+  averageQuoteValue: number;
+  conversionRate: number;
+}
+
+export interface InvoiceStats {
+  totalInvoices: number;
+  totalBilled: number;
+  totalCollected: number;
+  pending: number;
+  overdueCount: number;
+}
+
 // ─── Module catalog ───────────────────────────────────────────────────────────
 
 export interface ModuleCatalogItem {

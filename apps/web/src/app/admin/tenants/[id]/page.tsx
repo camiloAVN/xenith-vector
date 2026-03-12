@@ -23,8 +23,8 @@ export default function TenantDetailPage() {
 
   async function fetchData() {
     const [t, m] = await Promise.all([
-      apiGet<Tenant>(`/api/tenants/${id}`),
-      apiGet<TenantModuleInfo[]>(`/api/tenants/${id}/modules`),
+      apiGet<Tenant>(`/tenants/${id}`),
+      apiGet<TenantModuleInfo[]>(`/tenants/${id}/modules`),
     ]);
     setTenant(t);
     setModules(m);
@@ -38,7 +38,7 @@ export default function TenantDetailPage() {
   async function handleToggle(slug: string) {
     setToggling(slug);
     const isActive = activeSet.has(slug);
-    const endpoint = `/api/tenants/${id}/modules/${slug}/${isActive ? 'deactivate' : 'activate'}`;
+    const endpoint = `/tenants/${id}/modules/${slug}/${isActive ? 'deactivate' : 'activate'}`;
     try {
       await apiPost(endpoint);
       await fetchData();

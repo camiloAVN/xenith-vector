@@ -16,7 +16,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiGet<Tenant[]>('/api/tenants')
+    apiGet<Tenant[]>('/tenants')
       .then((tenants) => {
         setStats({
           total: tenants.length,

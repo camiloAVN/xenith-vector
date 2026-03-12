@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshAuth]);
 
   const login = useCallback(async (payload: LoginPayload) => {
-    const res = await apiPost<LoginResponse>('/api/auth/login', payload);
+    const res = await apiPost<LoginResponse>('/auth/login', payload);
     saveTokens(res.accessToken, res.refreshToken);
     const decoded = getUserFromToken();
     setUser(decoded);
@@ -74,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await apiPost('/api/auth/logout');
+      await apiPost('/auth/logout');
     } catch {
       // ignore — clear locally regardless
     }

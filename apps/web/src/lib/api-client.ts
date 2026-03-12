@@ -36,7 +36,7 @@ async function request<T>(
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+  const res = await fetch(`${BASE_URL}/api${path}`, { ...options, headers });
 
   if (res.status === 401 && retry) {
     const newToken = await refreshAccessToken();

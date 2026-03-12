@@ -7,8 +7,9 @@ export class CreateLeadDto {
   @IsNotEmpty()
   title!: string;
 
+  @IsOptional()
   @IsUUID()
-  contactId!: string;
+  contactId?: string;
 
   @IsOptional()
   @IsUUID()

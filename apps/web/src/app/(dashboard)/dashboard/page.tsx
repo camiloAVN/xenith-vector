@@ -20,6 +20,8 @@ import { useLeadStats } from '@/modules/crm/hooks/use-leads';
 import { useContacts } from '@/modules/crm/hooks/use-contacts';
 import { useCompanies } from '@/modules/crm/hooks/use-companies';
 import { useProductStats } from '@/modules/inventory/hooks/use-products';
+import { useQuoteStats } from '@/modules/quotes/hooks/use-quotes';
+import { useInvoiceStats } from '@/modules/quotes/hooks/use-invoices';
 import { StatCard } from '@/components/ui/stat-card';
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -89,6 +91,55 @@ function InventoryStatsSection() {
   );
 }
 
+function QuotesStatsSection() {
+  const { data: stats } = useQuoteStats();
+  return (
+    <div className="space-y-4">
+      <h2 className="text-sm font-semibold text-slate-300">Cotizaciones — Resumen</h2>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <StatCard
+          title="Pendientes"
+          value={stats ? stats.draftCount + stats.sentCount : '—'}
+          icon={<FileText size={18} />}
+        />
+        <StatCard
+          title="Aceptadas"
+          value={stats?.acceptedCount ?? '—'}
+          icon={<TrendingUp size={18} />}
+        />
+        <StatCard
+          title="Valor Aceptado"
+          value={stats ? `$${(stats.totalAcceptedValue / 1_000_000).toFixed(1)}M` : '—'}
+          description={stats ? `${stats.conversionRate.toFixed(1)}% conversión` : undefined}
+          icon={<BarChart3 size={18} />}
+        />
+      </div>
+    </div>
+  );
+}
+
+function InvoicesStatsSection() {
+  const { data: stats } = useInvoiceStats();
+  return (
+    <div className="space-y-4">
+      <h2 className="text-sm font-semibold text-slate-300">Facturación — Resumen</h2>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-2">
+        <StatCard
+          title="Por Cobrar"
+          value={stats ? `$${(stats.pending / 1_000_000).toFixed(1)}M` : '—'}
+          icon={<Receipt size={18} />}
+        />
+        <StatCard
+          title="Facturas Vencidas"
+          value={stats?.overdueCount ?? '—'}
+          description={stats?.overdueCount ? 'requieren atención' : undefined}
+          icon={<CheckSquare size={18} />}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const { user } = useAuth();
   const activeModules = getActiveModules(user?.modules ?? []);
@@ -105,6 +156,8 @@ export default function DashboardPage() {
 
       {hasCrm && <CrmStatsSection />}
       {hasModule(user?.modules ?? [], 'inventory') && <InventoryStatsSection />}
+      {hasModule(user?.modules ?? [], 'quotes') && <QuotesStatsSection />}
+      {hasModule(user?.modules ?? [], 'invoices') && <InvoicesStatsSection />}
 
       <div>
         <h2 className="mb-4 text-sm font-semibold text-slate-300">Módulos activos</h2>

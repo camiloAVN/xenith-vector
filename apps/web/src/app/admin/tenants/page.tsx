@@ -39,7 +39,7 @@ export default function TenantsPage() {
 
   async function fetchTenants() {
     try {
-      const data = await apiGet<Tenant[]>('/api/tenants');
+      const data = await apiGet<Tenant[]>('/tenants');
       setTenants(data);
     } finally {
       setLoading(false);
@@ -53,7 +53,7 @@ export default function TenantsPage() {
     setSubmitting(true);
     setError('');
     try {
-      await apiPost('/api/tenants', {
+      await apiPost('/tenants', {
         name: form.name,
         slug: form.slug,
         plan: form.plan,
