@@ -1,3 +1,5 @@
+// ─── Generic API types ────────────────────────────────────────────────────────
+
 export interface ApiResponse<T> {
   data: T;
   meta?: object;
@@ -7,15 +9,17 @@ export interface ApiResponse<T> {
 export interface PaginatedMeta {
   total: number;
   page: number;
-  limit: number;
+  pageSize: number;
   totalPages: number;
 }
 
-export interface PaginatedResponse<T> extends ApiResponse<T[]> {
+export interface PaginatedResponse<T> {
+  data: T[];
   meta: PaginatedMeta;
 }
 
-// Auth
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -29,13 +33,15 @@ export interface AuthTokens {
 
 export interface JwtPayload {
   sub: string;
+  email: string;
   tenantId: string | null;
   role: string;
   isSuperAdmin: boolean;
   modules: string[];
 }
 
-// Tenant
+// ─── Tenant ───────────────────────────────────────────────────────────────────
+
 export interface Tenant {
   id: string;
   name: string;
@@ -46,7 +52,6 @@ export interface Tenant {
   createdAt: string;
 }
 
-// TenantModule
 export interface TenantModuleInfo {
   id: string;
   moduleSlug: string;
@@ -54,7 +59,8 @@ export interface TenantModuleInfo {
   activatedAt: string;
 }
 
-// User
+// ─── User ─────────────────────────────────────────────────────────────────────
+
 export interface User {
   id: string;
   tenantId: string | null;
@@ -63,13 +69,177 @@ export interface User {
   lastName: string;
   avatarUrl: string | null;
   isSuperAdmin: boolean;
-  role: {
-    name: string;
-    slug: string;
-  };
+  role: { name: string; slug: string };
 }
 
-// Module catalog (para UI)
+// ─── CRM ─────────────────────────────────────────────────────────────────────
+
+export interface Company {
+  id: string;
+  tenantId: string;
+  name: string;
+  industry: string | null;
+  website: string | null;
+  phone: string | null;
+  address: string | null;
+  nit: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  _count?: { contacts: number };
+}
+
+export interface Contact {
+  id: string;
+  tenantId: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  position: string | null;
+  companyId: string | null;
+  company: Company | null;
+  source: string;
+  tags: string[];
+  notes: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Lead {
+  id: string;
+  tenantId: string;
+  title: string;
+  contactId: string;
+  contact: Contact;
+  assignedToId: string | null;
+  assignedTo: { firstName: string; lastName: string } | null;
+  stage: string;
+  score: number;
+  estimatedValue: number | null;
+  source: string;
+  notes: string | null;
+  expectedCloseDate: string | null;
+  wonAt: string | null;
+  lostAt: string | null;
+  lostReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Activity {
+  id: string;
+  type: string;
+  title: string;
+  description: string | null;
+  userId: string;
+  user: { firstName: string; lastName: string };
+  contactId: string | null;
+  leadId: string | null;
+  dealId: string | null;
+  scheduledAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface LeadStats {
+  total: number;
+  byStage: Record<string, number>;
+  pipelineValue: number;
+  conversionRate: number;
+}
+
+// ─── Inventory ────────────────────────────────────────────────────────────────
+
+export interface Category {
+  id: string;
+  tenantId: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  parentId: string | null;
+  children?: Category[];
+  _count?: { products: number };
+}
+
+export interface Product {
+  id: string;
+  tenantId: string;
+  sku: string;
+  name: string;
+  description: string | null;
+  categoryId: string | null;
+  category: Category | null;
+  imageUrl: string | null;
+  dailyRentalPrice: number | null;
+  replacementValue: number | null;
+  minStock: number;
+  isActive: boolean;
+  createdAt: string;
+  _count?: { stockItems: number };
+  stock?: { total: number; available: number; rented: number; maintenance: number };
+}
+
+export interface Location {
+  id: string;
+  tenantId: string;
+  name: string;
+  type: string;
+  parentId: string | null;
+  address: string | null;
+  hasRfidReader: boolean;
+  isActive: boolean;
+  children?: Location[];
+  _count?: { stockItems: number };
+}
+
+export interface StockItem {
+  id: string;
+  tenantId: string;
+  productId: string;
+  product?: Product;
+  serialNumber: string | null;
+  barcode: string | null;
+  locationId: string | null;
+  location?: Location;
+  status: string;
+  condition: string;
+  notes: string | null;
+  acquiredAt: string | null;
+  lastMovementAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StockMovement {
+  id: string;
+  tenantId: string;
+  type: string;
+  stockItemId: string;
+  stockItem?: StockItem;
+  fromLocationId: string | null;
+  fromLocation?: Location;
+  toLocationId: string | null;
+  toLocation?: Location;
+  userId: string;
+  user?: { firstName: string; lastName: string };
+  eventReference: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface InventoryStats {
+  totalProducts: number;
+  totalItems: number;
+  availableItems: number;
+  rentedItems: number;
+  maintenanceItems: number;
+  lowStockProducts: Product[];
+}
+
+// ─── Module catalog ───────────────────────────────────────────────────────────
+
 export interface ModuleCatalogItem {
   slug: string;
   name: string;

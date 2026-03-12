@@ -47,6 +47,7 @@ export class AuthService {
 
     const payload: JwtPayload = {
       sub: user.id,
+      email: user.email,
       tenantId: user.tenantId,
       role: user.role.slug,
       isSuperAdmin: user.isSuperAdmin,
@@ -101,6 +102,7 @@ export class AuthService {
 
     const payload: JwtPayload = {
       sub: user.id,
+      email: user.email,
       tenantId: user.tenantId,
       role: user.role.slug,
       isSuperAdmin: user.isSuperAdmin,

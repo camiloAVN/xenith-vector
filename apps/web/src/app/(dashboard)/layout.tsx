@@ -19,10 +19,16 @@ import {
   Calendar,
   CheckSquare,
   BarChart3,
+  Building2,
+  TrendingUp,
+  ChevronDown,
+  MapPin,
+  ArrowRightLeft,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/providers/auth-provider';
-import { getActiveModules } from '@/lib/module-loader';
+import { getActiveModules, hasModule } from '@/lib/module-loader';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Users,
@@ -42,27 +48,88 @@ function NavItem({
   label,
   currentPath,
   onClick,
+  indent,
 }: {
   href: string;
   icon: LucideIcon;
   label: string;
   currentPath: string;
   onClick?: () => void;
+  indent?: boolean;
 }) {
   const active = currentPath === href || currentPath.startsWith(href + '/');
   return (
     <Link
       href={href}
       onClick={onClick}
-      className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+      className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+        indent ? 'ml-3 pl-4' : ''
+      } ${
         active
-          ? 'bg-blue-50 text-blue-700'
-          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+          ? 'bg-indigo-500/20 text-indigo-300'
+          : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
       }`}
     >
-      <Icon size={18} />
+      <Icon size={indent ? 15 : 18} />
       {label}
     </Link>
+  );
+}
+
+function InventoryNavGroup({ currentPath, onNavigate }: { currentPath: string; onNavigate?: () => void }) {
+  const inventoryActive = currentPath.startsWith('/inventory');
+  const [open, setOpen] = useState(inventoryActive);
+
+  return (
+    <div>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+          inventoryActive ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+        }`}
+      >
+        <Package size={18} />
+        <span className="flex-1 text-left">Inventario</span>
+        <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-1 space-y-0.5">
+          <NavItem href="/inventory" icon={Package} label="Productos" currentPath={currentPath} onClick={onNavigate} indent />
+          <NavItem href="/inventory/movements" icon={ArrowRightLeft} label="Movimientos" currentPath={currentPath} onClick={onNavigate} indent />
+          <NavItem href="/inventory/locations" icon={MapPin} label="Ubicaciones" currentPath={currentPath} onClick={onNavigate} indent />
+          <NavItem href="/inventory/quick" icon={Zap} label="Checkout Rápido" currentPath={currentPath} onClick={onNavigate} indent />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CrmNavGroup({ currentPath, onNavigate }: { currentPath: string; onNavigate?: () => void }) {
+  const crmActive =
+    currentPath.startsWith('/contacts') ||
+    currentPath.startsWith('/leads');
+  const [open, setOpen] = useState(crmActive);
+
+  return (
+    <div>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+          crmActive ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+        }`}
+      >
+        <Users size={18} />
+        <span className="flex-1 text-left">CRM</span>
+        <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-1 space-y-0.5">
+          <NavItem href="/contacts" icon={Users} label="Contactos" currentPath={currentPath} onClick={onNavigate} indent />
+          <NavItem href="/contacts/companies" icon={Building2} label="Empresas" currentPath={currentPath} onClick={onNavigate} indent />
+          <NavItem href="/leads" icon={TrendingUp} label="Leads" currentPath={currentPath} onClick={onNavigate} indent />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -72,14 +139,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const activeModules = getActiveModules(user?.modules ?? []);
+  const hasCrm = hasModule(user?.modules ?? [], 'crm');
+  const hasInventory = hasModule(user?.modules ?? [], 'inventory');
   const closeSidebar = () => setSidebarOpen(false);
 
   const sidebarContent = (
-    <aside className="flex h-full w-64 flex-shrink-0 flex-col border-r border-gray-200 bg-white">
-      <div className="flex h-16 items-center border-b border-gray-200 px-4">
+    <aside className="flex h-full w-64 flex-shrink-0 flex-col border-r border-white/10 bg-slate-900">
+      <div className="flex h-16 items-center border-b border-white/10 px-4">
         <div>
-          <p className="text-base font-bold text-gray-900">Xenith Vector</p>
-          <p className="text-xs text-gray-500">
+          <p className="text-base font-bold text-white">Xenith Vector</p>
+          <p className="text-xs text-slate-400">
             {user?.isSuperAdmin ? 'Super Admin' : 'Portal'}
           </p>
         </div>
@@ -88,35 +157,40 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <NavItem href="/dashboard" icon={Home} label="Dashboard" currentPath={pathname} onClick={closeSidebar} />
 
-        {activeModules.map((mod) => {
-          const Icon = ICON_MAP[mod.icon] ?? Home;
-          return (
-            <NavItem
-              key={mod.slug}
-              href={mod.route}
-              icon={Icon}
-              label={mod.name}
-              currentPath={pathname}
-              onClick={closeSidebar}
-            />
-          );
-        })}
+        {hasCrm && <CrmNavGroup currentPath={pathname} onNavigate={closeSidebar} />}
+        {hasInventory && <InventoryNavGroup currentPath={pathname} onNavigate={closeSidebar} />}
 
-        <div className="my-2 border-t border-gray-100" />
+        {activeModules
+          .filter((mod) => mod.slug !== 'crm' && mod.slug !== 'inventory')
+          .map((mod) => {
+            const Icon = ICON_MAP[mod.icon] ?? Home;
+            return (
+              <NavItem
+                key={mod.slug}
+                href={mod.route}
+                icon={Icon}
+                label={mod.name}
+                currentPath={pathname}
+                onClick={closeSidebar}
+              />
+            );
+          })}
+
+        <div className="my-2 border-t border-white/10" />
         <NavItem href="/settings" icon={Settings} label="Configuración" currentPath={pathname} onClick={closeSidebar} />
         {user?.isSuperAdmin && (
           <NavItem href="/admin" icon={Shield} label="Admin Panel" currentPath={pathname} onClick={closeSidebar} />
         )}
       </nav>
 
-      <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3">
+      <div className="flex items-center justify-between border-t border-white/10 px-4 py-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-gray-900">{user?.role ?? 'Usuario'}</p>
-          <p className="truncate text-xs text-gray-500">{user?.sub?.slice(0, 8)}…</p>
+          <p className="truncate text-sm font-medium text-slate-200">{user?.email ?? user?.role ?? 'Usuario'}</p>
+          <p className="truncate text-xs text-slate-500">{user?.sub?.slice(0, 8)}…</p>
         </div>
         <button
           onClick={logout}
-          className="ml-2 rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+          className="ml-2 rounded-xl p-1.5 text-slate-400 hover:bg-white/5 hover:text-slate-200"
           title="Cerrar sesión"
         >
           <LogOut size={16} />
@@ -126,12 +200,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex h-screen overflow-hidden bg-slate-950">
       {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-20 bg-black/40 lg:hidden"
-          onClick={closeSidebar}
-        />
+        <div className="fixed inset-0 z-20 bg-black/60 backdrop-blur-sm lg:hidden" onClick={closeSidebar} />
       )}
 
       <div
@@ -145,20 +216,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="hidden lg:flex">{sidebarContent}</div>
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 lg:px-6">
+        <header className="flex h-16 items-center justify-between border-b border-white/10 bg-slate-900 px-4 lg:px-6">
           <button
             onClick={() => setSidebarOpen((v) => !v)}
-            className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 lg:hidden"
+            className="rounded-xl p-1.5 text-slate-400 hover:bg-white/5 lg:hidden"
           >
             {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
 
-          <nav className="hidden text-sm text-gray-500 lg:flex lg:items-center">
-            <Link href="/dashboard" className="hover:text-gray-800">Dashboard</Link>
+          <nav className="hidden text-sm text-slate-500 lg:flex lg:items-center">
+            <Link href="/dashboard" className="hover:text-slate-200">Dashboard</Link>
             {pathname !== '/dashboard' && (
               <>
-                <span className="mx-2 text-gray-300">/</span>
-                <span className="capitalize text-gray-800">
+                <span className="mx-2 text-slate-700">/</span>
+                <span className="capitalize text-slate-300">
                   {pathname.split('/').filter(Boolean).pop()}
                 </span>
               </>
@@ -166,11 +237,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </nav>
 
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
-              {(user?.role ?? 'U').charAt(0).toUpperCase()}
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500/20 text-sm font-semibold text-indigo-300">
+              {(user?.email ?? user?.role ?? 'U').charAt(0).toUpperCase()}
             </div>
-            <span className="hidden text-sm font-medium text-gray-700 sm:block">
-              {user?.role}
+            <span className="hidden text-sm font-medium text-slate-300 sm:block">
+              {user?.email?.split('@')[0] ?? user?.role}
             </span>
           </div>
         </header>

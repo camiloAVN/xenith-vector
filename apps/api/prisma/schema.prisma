@@ -7,6 +7,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ─── Core enums ──────────────────────────────────────────────────────────────
+
 enum TenantPlan {
   STARTER
   BUSINESS
@@ -21,6 +23,98 @@ enum TenantStatus {
   TRIAL
 }
 
+// ─── Inventory enums ─────────────────────────────────────────────────────────
+
+enum StockItemStatus {
+  AVAILABLE
+  RESERVED
+  RENTED
+  IN_TRANSIT
+  MAINTENANCE
+  LOST
+  RETIRED
+}
+
+enum ItemCondition {
+  NEW
+  GOOD
+  FAIR
+  DAMAGED
+}
+
+enum LocationType {
+  WAREHOUSE
+  ZONE
+  SHELF
+  VEHICLE
+  EVENT_SITE
+}
+
+enum MovementType {
+  CHECK_OUT
+  CHECK_IN
+  TRANSFER
+  MAINTENANCE_OUT
+  MAINTENANCE_IN
+  LOST
+  FOUND
+  ADJUSTMENT
+}
+
+// ─── RFID enums ───────────────────────────────────────────────────────────────
+
+enum ReaderStatus {
+  ONLINE
+  OFFLINE
+  MAINTENANCE
+}
+
+enum RfidEventType {
+  ENTRY
+  EXIT
+  MOVE
+}
+
+// ─── CRM enums ───────────────────────────────────────────────────────────────
+
+enum ContactSource {
+  MANUAL
+  REFERRAL
+  WEBSITE
+  SOCIAL_MEDIA
+  EVENT
+  OTHER
+}
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum DealStage {
+  DISCOVERY
+  PROPOSAL
+  NEGOTIATION
+  CLOSED_WON
+  CLOSED_LOST
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  NOTE
+  TASK
+  FOLLOW_UP
+}
+
+// ─── Core models ─────────────────────────────────────────────────────────────
+
 model Tenant {
   id        String       @id @default(uuid())
   name      String
@@ -32,9 +126,22 @@ model Tenant {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
-  modules TenantModule[]
-  users   User[]
-  roles   Role[]
+  modules        TenantModule[]
+  users          User[]
+  roles          Role[]
+  companies      Company[]
+  contacts       Contact[]
+  leads          Lead[]
+  deals          Deal[]
+  activities     Activity[]
+  categories     Category[]
+  products       Product[]
+  stockItems     StockItem[]
+  locations      Location[]
+  stockMovements StockMovement[]
+  rfidTags       RfidTag[]
+  rfidReaders    RfidReader[]
+  rfidEvents     RfidEvent[]
 }
 
 model TenantModule {
@@ -67,10 +174,13 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  tenant        Tenant?        @relation(fields: [tenantId], references: [id])
-  role          Role           @relation(fields: [roleId], references: [id])
-  refreshTokens RefreshToken[]
-  auditLogs     AuditLog[]
+  tenant         Tenant?         @relation(fields: [tenantId], references: [id])
+  role           Role            @relation(fields: [roleId], references: [id])
+  refreshTokens  RefreshToken[]
+  auditLogs      AuditLog[]
+  assignedLeads  Lead[]          @relation("AssignedLeads")
+  activities     Activity[]      @relation("ActivityCreator")
+  stockMovements StockMovement[]
 
   @@unique([tenantId, email])
   @@index([tenantId, isActive])
@@ -120,4 +230,297 @@ model AuditLog {
   user User @relation(fields: [userId], references: [id])
 
   @@index([tenantId, createdAt])
+}
+
+// ─── CRM models ──────────────────────────────────────────────────────────────
+
+model Company {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  industry  String?
+  website   String?
+  phone     String?
+  address   String?
+  nit       String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contacts Contact[]
+  deals    Deal[]
+
+  @@index([tenantId])
+}
+
+model Contact {
+  id        String        @id @default(uuid())
+  tenantId  String
+  firstName String
+  lastName  String
+  email     String?
+  phone     String?
+  companyId String?
+  position  String?
+  source    ContactSource @default(MANUAL)
+  tags      Json          @default("[]")
+  notes     String?
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  company    Company?   @relation(fields: [companyId], references: [id])
+  leads      Lead[]
+  activities Activity[]
+  deals      Deal[]
+
+  @@index([tenantId, isActive])
+  @@index([tenantId, companyId])
+}
+
+model Lead {
+  id                String        @id @default(uuid())
+  tenantId          String
+  title             String
+  contactId         String
+  assignedToId      String?
+  stage             LeadStage     @default(NEW)
+  score             Int           @default(0)
+  estimatedValue    Decimal?      @db.Decimal(15, 2)
+  source            ContactSource @default(MANUAL)
+  notes             String?
+  expectedCloseDate DateTime?
+  wonAt             DateTime?
+  lostAt            DateTime?
+  lostReason        String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contact    Contact    @relation(fields: [contactId], references: [id])
+  assignedTo User?      @relation("AssignedLeads", fields: [assignedToId], references: [id])
+  activities Activity[]
+  deal       Deal?
+
+  @@index([tenantId, stage])
+  @@index([tenantId, assignedToId])
+}
+
+model Deal {
+  id                String    @id @default(uuid())
+  tenantId          String
+  title             String
+  companyId         String?
+  contactId         String?
+  leadId            String?   @unique
+  stage             DealStage @default(DISCOVERY)
+  value             Decimal?  @db.Decimal(15, 2)
+  probability       Int       @default(50)
+  expectedCloseDate DateTime?
+  closedAt          DateTime?
+  notes             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  company    Company?   @relation(fields: [companyId], references: [id])
+  contact    Contact?   @relation(fields: [contactId], references: [id])
+  lead       Lead?      @relation(fields: [leadId], references: [id])
+  activities Activity[]
+
+  @@index([tenantId, stage])
+}
+
+model Activity {
+  id          String       @id @default(uuid())
+  tenantId    String
+  type        ActivityType
+  title       String
+  description String?
+  userId      String
+  contactId   String?
+  leadId      String?
+  dealId      String?
+  scheduledAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime     @default(now())
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user    User     @relation("ActivityCreator", fields: [userId], references: [id])
+  contact Contact? @relation(fields: [contactId], references: [id])
+  lead    Lead?    @relation(fields: [leadId], references: [id])
+  deal    Deal?    @relation(fields: [dealId], references: [id])
+
+  @@index([tenantId, contactId])
+  @@index([tenantId, leadId])
+}
+
+// ─── Inventory models ─────────────────────────────────────────────────────────
+
+model Category {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  slug        String
+  description String?
+  parentId    String?
+  createdAt   DateTime @default(now())
+
+  tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parent   Category?  @relation("CategoryChildren", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryChildren")
+  products Product[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, parentId])
+}
+
+model Product {
+  id               String   @id @default(uuid())
+  tenantId         String
+  sku              String
+  name             String
+  description      String?
+  categoryId       String?
+  imageUrl         String?
+  dailyRentalPrice Decimal? @db.Decimal(15, 2)
+  replacementValue Decimal? @db.Decimal(15, 2)
+  minStock         Int      @default(0)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category   Category?   @relation(fields: [categoryId], references: [id])
+  stockItems StockItem[]
+
+  @@unique([tenantId, sku])
+  @@index([tenantId, categoryId])
+  @@index([tenantId, isActive])
+}
+
+model Location {
+  id            String       @id @default(uuid())
+  tenantId      String
+  name          String
+  type          LocationType
+  parentId      String?
+  address       String?
+  hasRfidReader Boolean      @default(false)
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+
+  tenant           Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parent           Location?     @relation("LocationChildren", fields: [parentId], references: [id])
+  children         Location[]    @relation("LocationChildren")
+  stockItems       StockItem[]
+  fromMovements    StockMovement[] @relation("FromLocation")
+  toMovements      StockMovement[] @relation("ToLocation")
+  rfidReaders      RfidReader[]
+
+  @@index([tenantId, type])
+}
+
+model StockItem {
+  id             String          @id @default(uuid())
+  tenantId       String
+  productId      String
+  serialNumber   String?
+  barcode        String?
+  rfidTagId      String?         @unique
+  locationId     String?
+  status         StockItemStatus @default(AVAILABLE)
+  condition      ItemCondition   @default(GOOD)
+  notes          String?
+  acquiredAt     DateTime?
+  lastMovementAt DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product   Product         @relation(fields: [productId], references: [id])
+  location  Location?       @relation(fields: [locationId], references: [id])
+  rfidTag   RfidTag?        @relation(fields: [rfidTagId], references: [id])
+  movements StockMovement[]
+
+  @@unique([tenantId, serialNumber])
+  @@index([tenantId, productId, status])
+  @@index([tenantId, status])
+  @@index([tenantId, locationId])
+}
+
+model StockMovement {
+  id              String       @id @default(uuid())
+  tenantId        String
+  stockItemId     String
+  type            MovementType
+  fromLocationId  String?
+  toLocationId    String?
+  userId          String
+  eventReference  String?
+  notes           String?
+  createdAt       DateTime     @default(now())
+
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stockItem    StockItem @relation(fields: [stockItemId], references: [id])
+  fromLocation Location? @relation("FromLocation", fields: [fromLocationId], references: [id])
+  toLocation   Location? @relation("ToLocation", fields: [toLocationId], references: [id])
+  user         User      @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, stockItemId, createdAt])
+  @@index([tenantId, type, createdAt])
+}
+
+// ─── RFID models (prepared for Phase 7) ──────────────────────────────────────
+
+model RfidTag {
+  id          String    @id @default(uuid())
+  tenantId    String
+  epc         String
+  tid         String?
+  isActive    Boolean   @default(true)
+  firstSeenAt DateTime?
+  lastSeenAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stockItem StockItem?
+  events    RfidEvent[]
+
+  @@unique([tenantId, epc])
+}
+
+model RfidReader {
+  id            String       @id @default(uuid())
+  tenantId      String
+  name          String
+  serialNumber  String
+  locationId    String?
+  ipAddress     String?
+  status        ReaderStatus @default(OFFLINE)
+  lastHeartbeat DateTime?
+  createdAt     DateTime     @default(now())
+
+  tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  location Location?   @relation(fields: [locationId], references: [id])
+  events   RfidEvent[]
+}
+
+model RfidEvent {
+  id        String        @id @default(uuid())
+  tenantId  String
+  tagId     String
+  readerId  String
+  eventType RfidEventType
+  rssi      Int?
+  timestamp DateTime
+  createdAt DateTime      @default(now())
+
+  tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tag    RfidTag    @relation(fields: [tagId], references: [id])
+  reader RfidReader @relation(fields: [readerId], references: [id])
+
+  @@index([tenantId, tagId, timestamp])
 }
