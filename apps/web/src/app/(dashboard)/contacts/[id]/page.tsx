@@ -73,8 +73,7 @@ function ActivityItem({ activity }: { activity: Activity }) {
 export default function ContactDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: contact, isLoading } = useContact(id);
-  const { data: activitiesData } = useActivities({ contactId: id });
-  const activities = activitiesData?.data ?? [];
+  const { data: activities = [] } = useActivities({ contactId: id });
 
   const [actOpen, setActOpen] = useState(false);
   const [actForm, setActForm] = useState({ type: 'CALL', title: '', description: '', scheduledAt: '' });

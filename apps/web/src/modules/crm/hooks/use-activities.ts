@@ -1,6 +1,6 @@
 import { useApiQuery, usePost, useApiMutation } from '@/hooks/use-api';
 import { apiPost } from '@/lib/api-client';
-import type { Activity, PaginatedResponse } from '@xenith/shared-types';
+import type { Activity } from '@xenith/shared-types';
 
 interface ActivitiesFilter {
   contactId?: string;
@@ -12,7 +12,7 @@ export function useActivities(filters: ActivitiesFilter = {}) {
   if (filters.contactId) p.set('contactId', filters.contactId);
   if (filters.leadId) p.set('leadId', filters.leadId);
   const qs = p.toString();
-  return useApiQuery<PaginatedResponse<Activity>>(
+  return useApiQuery<Activity[]>(
     ['activities', filters],
     `/activities${qs ? `?${qs}` : ''}`,
     { enabled: !!(filters.contactId || filters.leadId) },

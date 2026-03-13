@@ -84,7 +84,11 @@ export class StockItemsService {
       const exists = await this.prisma.stockItem.findFirst({ where: { tenantId, serialNumber: dto.serialNumber } });
       if (exists) throw new BadRequestException(`Serial number '${dto.serialNumber}' already exists`);
     }
-    return this.prisma.stockItem.create({ data: { ...dto, tenantId }, include: ITEM_INCLUDE });
+    const { acquiredAt, ...rest } = dto;
+    return this.prisma.stockItem.create({
+      data: { ...rest, tenantId, ...(acquiredAt ? { acquiredAt: new Date(acquiredAt) } : {}) },
+      include: ITEM_INCLUDE,
+    });
   }
 
   async bulkCreate(dto: BulkCreateDto, tenantId: string) {

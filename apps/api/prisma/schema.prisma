@@ -332,7 +332,7 @@ model Lead {
   id                String        @id @default(uuid())
   tenantId          String
   title             String
-  contactId         String
+  contactId         String?
   assignedToId      String?
   stage             LeadStage     @default(NEW)
   score             Int           @default(0)
@@ -347,7 +347,7 @@ model Lead {
   updatedAt         DateTime      @updatedAt
 
   tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  contact    Contact    @relation(fields: [contactId], references: [id])
+  contact    Contact?   @relation(fields: [contactId], references: [id])
   assignedTo User?      @relation("AssignedLeads", fields: [assignedToId], references: [id])
   activities Activity[]
   deal       Deal?

@@ -84,8 +84,13 @@ export class LeadsService {
   }
 
   async create(dto: CreateLeadDto, tenantId: string) {
+    const { expectedCloseDate, ...rest } = dto;
     return this.prisma.lead.create({
-      data: { ...dto, tenantId },
+      data: {
+        ...rest,
+        tenantId,
+        ...(expectedCloseDate ? { expectedCloseDate: new Date(expectedCloseDate) } : {}),
+      },
       include: LEAD_INCLUDE,
     });
   }

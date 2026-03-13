@@ -31,8 +31,7 @@ const ACTIVITY_TYPE_LABELS: Record<string, string> = {
 export default function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: lead, isLoading } = useLead(id);
-  const { data: activitiesData } = useActivities({ leadId: id });
-  const activities = activitiesData?.data ?? [];
+  const { data: activities = [] } = useActivities({ leadId: id });
   const updateStage = useUpdateLeadStage(id);
 
   const [actOpen, setActOpen] = useState(false);

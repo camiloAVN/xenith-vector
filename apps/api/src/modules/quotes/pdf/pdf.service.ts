@@ -23,7 +23,8 @@ const COLORS = {
 @Injectable()
 export class PdfService {
   private createDoc(): PDFKit.PDFDocument {
-    return new (PDFDocument as any)({ size: 'LETTER', margin: 50, bufferPages: true });
+    const Doc = (PDFDocument as any).default ?? PDFDocument;
+    return new Doc({ size: 'LETTER', margin: 50, bufferPages: true });
   }
 
   private drawHeader(doc: PDFKit.PDFDocument, tenantName: string, docType: string, number: string): number {

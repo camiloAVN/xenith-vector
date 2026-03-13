@@ -36,8 +36,14 @@ export class ActivitiesService {
   }
 
   async create(dto: CreateActivityDto, tenantId: string, userId: string) {
+    const { scheduledAt, ...rest } = dto;
     return this.prisma.activity.create({
-      data: { ...dto, tenantId, userId },
+      data: {
+        ...rest,
+        tenantId,
+        userId,
+        ...(scheduledAt ? { scheduledAt: new Date(scheduledAt) } : {}),
+      },
       include: ACTIVITY_INCLUDE,
     });
   }
