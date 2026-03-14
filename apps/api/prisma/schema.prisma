@@ -149,6 +149,54 @@ enum ActivityType {
   FOLLOW_UP
 }
 
+// ─── Email enums ─────────────────────────────────────────────────────────────
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  CANCELLED
+}
+
+enum EmailStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  OPENED
+  BOUNCED
+  FAILED
+}
+
+// ─── Calendar enums ───────────────────────────────────────────────────────────
+
+enum EventType {
+  WEDDING
+  CORPORATE
+  CONCERT
+  SOCIAL
+  CONFERENCE
+  EXHIBITION
+  OTHER
+}
+
+enum EventStatus {
+  TENTATIVE
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+// ─── Tasks enums ──────────────────────────────────────────────────────────────
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
 // ─── Core models ─────────────────────────────────────────────────────────────
 
 model Tenant {
@@ -185,6 +233,14 @@ model Tenant {
   payments         Payment[]
   quoteSequences   QuoteSequence[]
   invoiceSequences InvoiceSequence[]
+  emailTemplates   EmailTemplate[]
+  emailCampaigns   EmailCampaign[]
+  emailLogs        EmailLog[]
+  events           Event[]
+  eventEquipments  EventEquipment[]
+  boards           Board[]
+  tasks            Task[]
+  taskComments     TaskComment[]
 }
 
 model TenantModule {
@@ -217,16 +273,23 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  tenant          Tenant?         @relation(fields: [tenantId], references: [id])
-  role            Role            @relation(fields: [roleId], references: [id])
-  refreshTokens   RefreshToken[]
-  auditLogs       AuditLog[]
-  assignedLeads   Lead[]          @relation("AssignedLeads")
-  activities      Activity[]      @relation("ActivityCreator")
-  stockMovements  StockMovement[]
-  createdQuotes   Quote[]         @relation("QuoteCreator")
-  createdInvoices Invoice[]       @relation("InvoiceCreator")
-  createdPayments Payment[]       @relation("PaymentCreator")
+  tenant           Tenant?         @relation(fields: [tenantId], references: [id])
+  role             Role            @relation(fields: [roleId], references: [id])
+  refreshTokens    RefreshToken[]
+  auditLogs        AuditLog[]
+  assignedLeads    Lead[]          @relation("AssignedLeads")
+  activities       Activity[]      @relation("ActivityCreator")
+  stockMovements   StockMovement[]
+  createdQuotes    Quote[]         @relation("QuoteCreator")
+  createdInvoices  Invoice[]       @relation("InvoiceCreator")
+  createdPayments  Payment[]       @relation("PaymentCreator")
+  createdCampaigns EmailCampaign[] @relation("CampaignCreator")
+  assignedEvents   Event[]         @relation("EventAssignee")
+  createdEvents    Event[]         @relation("EventCreator")
+  createdBoards    Board[]         @relation("BoardCreator")
+  assignedTasks    Task[]          @relation("TaskAssignee")
+  createdTasks     Task[]          @relation("TaskCreator")
+  taskComments     TaskComment[]
 
   @@unique([tenantId, email])
   @@index([tenantId, isActive])
@@ -323,6 +386,8 @@ model Contact {
   deals      Deal[]
   quotes     Quote[]
   invoices   Invoice[]
+  emailLogs  EmailLog[]
+  events     Event[]
 
   @@index([tenantId, isActive])
   @@index([tenantId, companyId])
@@ -489,11 +554,12 @@ model StockItem {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
-  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  product   Product         @relation(fields: [productId], references: [id])
-  location  Location?       @relation(fields: [locationId], references: [id])
-  rfidTag   RfidTag?        @relation(fields: [rfidTagId], references: [id])
-  movements StockMovement[]
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product         Product          @relation(fields: [productId], references: [id])
+  location        Location?        @relation(fields: [locationId], references: [id])
+  rfidTag         RfidTag?         @relation(fields: [rfidTagId], references: [id])
+  movements       StockMovement[]
+  eventEquipments EventEquipment[]
 
   @@unique([tenantId, serialNumber])
   @@index([tenantId, productId, status])
@@ -621,6 +687,7 @@ model Quote {
   createdBy User        @relation("QuoteCreator", fields: [createdById], references: [id])
   items     QuoteItem[]
   invoice   Invoice?
+  events    Event[]
 
   @@unique([tenantId, number])
   @@index([tenantId, status])
@@ -727,4 +794,205 @@ model Payment {
   createdBy User    @relation("PaymentCreator", fields: [createdById], references: [id])
 
   @@index([invoiceId])
+}
+
+// ─── Email models ─────────────────────────────────────────────────────────────
+
+model EmailTemplate {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  subject   String
+  body      String
+  variables Json     @default("[]")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaigns EmailCampaign[]
+
+  @@index([tenantId, isActive])
+}
+
+model EmailCampaign {
+  id               String         @id @default(uuid())
+  tenantId         String
+  name             String
+  templateId       String
+  status           CampaignStatus @default(DRAFT)
+  segmentFilter    Json           @default("{}")
+  scheduledAt      DateTime?
+  sentAt           DateTime?
+  totalRecipients  Int            @default(0)
+  sentCount        Int            @default(0)
+  openedCount      Int            @default(0)
+  createdById      String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  template  EmailTemplate @relation(fields: [templateId], references: [id])
+  createdBy User          @relation("CampaignCreator", fields: [createdById], references: [id])
+  logs      EmailLog[]
+
+  @@index([tenantId, status])
+}
+
+model EmailLog {
+  id           String      @id @default(uuid())
+  tenantId     String
+  campaignId   String?
+  contactId    String
+  to           String
+  subject      String
+  status       EmailStatus @default(QUEUED)
+  sentAt       DateTime?
+  openedAt     DateTime?
+  errorMessage String?
+  createdAt    DateTime    @default(now())
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign EmailCampaign? @relation(fields: [campaignId], references: [id])
+  contact  Contact        @relation(fields: [contactId], references: [id])
+
+  @@index([tenantId, campaignId])
+  @@index([tenantId, contactId])
+}
+
+// ─── Calendar models ──────────────────────────────────────────────────────────
+
+model Event {
+  id            String      @id @default(uuid())
+  tenantId      String
+  title         String
+  description   String?
+  type          EventType   @default(OTHER)
+  contactId     String?
+  quoteId       String?
+  startDate     DateTime
+  endDate       DateTime
+  setupDate     DateTime?
+  teardownDate  DateTime?
+  location      String?
+  address       String?
+  status        EventStatus @default(TENTATIVE)
+  color         String?
+  budget        Decimal?    @db.Decimal(15, 2)
+  notes         String?
+  assignedToId  String?
+  createdById   String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contact    Contact?         @relation(fields: [contactId], references: [id])
+  quote      Quote?           @relation(fields: [quoteId], references: [id])
+  assignedTo User?            @relation("EventAssignee", fields: [assignedToId], references: [id])
+  createdBy  User             @relation("EventCreator", fields: [createdById], references: [id])
+  equipment  EventEquipment[]
+  boards     Board[]
+
+  @@index([tenantId, startDate])
+  @@index([tenantId, status])
+  @@index([tenantId, contactId])
+}
+
+model EventEquipment {
+  id                String         @id @default(uuid())
+  tenantId          String
+  eventId           String
+  stockItemId       String
+  checkedOutAt      DateTime?
+  expectedReturnAt  DateTime?
+  returnedAt        DateTime?
+  conditionOnReturn ItemCondition?
+  notes             String?
+  createdAt         DateTime       @default(now())
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  stockItem StockItem @relation(fields: [stockItemId], references: [id])
+
+  @@index([tenantId, eventId])
+  @@index([tenantId, stockItemId])
+}
+
+// ─── Tasks models ─────────────────────────────────────────────────────────────
+
+model Board {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  eventId     String?
+  isArchived  Boolean  @default(false)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  event     Event?        @relation(fields: [eventId], references: [id])
+  createdBy User          @relation("BoardCreator", fields: [createdById], references: [id])
+  columns   BoardColumn[]
+  tasks     Task[]
+
+  @@index([tenantId, isArchived])
+}
+
+model BoardColumn {
+  id        String   @id @default(uuid())
+  boardId   String
+  name      String
+  color     String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  board Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  tasks Task[]
+}
+
+model Task {
+  id             String       @id @default(uuid())
+  tenantId       String
+  boardId        String
+  columnId       String
+  title          String
+  description    String?
+  assignedToId   String?
+  priority       TaskPriority @default(MEDIUM)
+  dueDate        DateTime?
+  completedAt    DateTime?
+  sortOrder      Int          @default(0)
+  checklistItems Json         @default("[]")
+  tags           Json         @default("[]")
+  createdById    String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  board      Board         @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  column     BoardColumn   @relation(fields: [columnId], references: [id])
+  assignedTo User?         @relation("TaskAssignee", fields: [assignedToId], references: [id])
+  createdBy  User          @relation("TaskCreator", fields: [createdById], references: [id])
+  comments   TaskComment[]
+
+  @@index([tenantId, boardId, columnId])
+  @@index([tenantId, assignedToId])
+  @@index([tenantId, dueDate])
+}
+
+model TaskComment {
+  id        String   @id @default(uuid())
+  tenantId  String
+  taskId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@index([taskId])
 }

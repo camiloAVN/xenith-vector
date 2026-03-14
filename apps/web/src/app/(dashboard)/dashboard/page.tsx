@@ -22,7 +22,11 @@ import { useCompanies } from '@/modules/crm/hooks/use-companies';
 import { useProductStats } from '@/modules/inventory/hooks/use-products';
 import { useQuoteStats } from '@/modules/quotes/hooks/use-quotes';
 import { useInvoiceStats } from '@/modules/quotes/hooks/use-invoices';
+import { useUpcomingEvents } from '@/modules/calendar/hooks/use-events';
+import { useTaskStats } from '@/modules/tasks/hooks/use-tasks';
 import { StatCard } from '@/components/ui/stat-card';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Users,
@@ -118,6 +122,51 @@ function QuotesStatsSection() {
   );
 }
 
+function CalendarSection() {
+  const { data: events = [] } = useUpcomingEvents(3);
+  return (
+    <div className="space-y-4">
+      <h2 className="text-sm font-semibold text-slate-300">Próximos Eventos</h2>
+      {events.length === 0 ? (
+        <p className="text-sm text-slate-500">Sin eventos próximos.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {events.map((ev) => (
+            <Link key={ev.id} href={`/calendar/${ev.id}`} className="rounded-xl border border-white/10 bg-white/5 p-4 hover:bg-white/8">
+              <div className="flex items-start gap-2">
+                <div className="mt-1 h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: ev.color ?? '#64748B' }} />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-white">{ev.title}</p>
+                  <p className="text-xs text-slate-400">{format(new Date(ev.startDate), 'd MMM, HH:mm', { locale: es })}</p>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TasksSection() {
+  const { data: stats } = useTaskStats();
+  return (
+    <div className="space-y-4">
+      <h2 className="text-sm font-semibold text-slate-300">Tareas — Resumen</h2>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <StatCard title="Tareas Pendientes" value={stats ? stats.total - stats.completed : '—'} icon={<CheckSquare size={18} />} />
+        <StatCard
+          title="Tareas Vencidas"
+          value={stats?.overdue ?? '—'}
+          description={stats?.overdue ? 'requieren atención' : undefined}
+          icon={<CheckSquare size={18} />}
+        />
+        <StatCard title="Completadas" value={stats?.completed ?? '—'} icon={<CheckSquare size={18} />} />
+      </div>
+    </div>
+  );
+}
+
 function InvoicesStatsSection() {
   const { data: stats } = useInvoiceStats();
   return (
@@ -144,6 +193,8 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const activeModules = getActiveModules(user?.modules ?? []);
   const hasCrm = hasModule(user?.modules ?? [], 'crm');
+  const hasCalendar = hasModule(user?.modules ?? [], 'calendar');
+  const hasTasks = hasModule(user?.modules ?? [], 'tasks');
 
   return (
     <div className="space-y-8">
@@ -158,6 +209,8 @@ export default function DashboardPage() {
       {hasModule(user?.modules ?? [], 'inventory') && <InventoryStatsSection />}
       {hasModule(user?.modules ?? [], 'quotes') && <QuotesStatsSection />}
       {hasModule(user?.modules ?? [], 'invoices') && <InvoicesStatsSection />}
+      {hasCalendar && <CalendarSection />}
+      {hasTasks && <TasksSection />}
 
       <div>
         <h2 className="mb-4 text-sm font-semibold text-slate-300">Módulos activos</h2>

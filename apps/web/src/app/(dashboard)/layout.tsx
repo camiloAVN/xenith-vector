@@ -42,6 +42,32 @@ const ICON_MAP: Record<string, LucideIcon> = {
   BarChart3,
 };
 
+function TasksNavGroup({ currentPath, onNavigate }: { currentPath: string; onNavigate?: () => void }) {
+  const tasksActive = currentPath.startsWith('/tasks');
+  const [open, setOpen] = useState(tasksActive);
+
+  return (
+    <div>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+          tasksActive ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+        }`}
+      >
+        <CheckSquare size={18} />
+        <span className="flex-1 text-left">Tareas</span>
+        <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-1 space-y-0.5">
+          <NavItem href="/tasks" icon={CheckSquare} label="Tableros" currentPath={currentPath} onClick={onNavigate} indent />
+          <NavItem href="/tasks/my" icon={CheckSquare} label="Mis Tareas" currentPath={currentPath} onClick={onNavigate} indent />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function NavItem({
   href,
   icon: Icon,
@@ -141,6 +167,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const activeModules = getActiveModules(user?.modules ?? []);
   const hasCrm = hasModule(user?.modules ?? [], 'crm');
   const hasInventory = hasModule(user?.modules ?? [], 'inventory');
+  const hasTasks = hasModule(user?.modules ?? [], 'tasks');
   const closeSidebar = () => setSidebarOpen(false);
 
   const sidebarContent = (
@@ -161,7 +188,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {hasInventory && <InventoryNavGroup currentPath={pathname} onNavigate={closeSidebar} />}
 
         {activeModules
-          .filter((mod) => mod.slug !== 'crm' && mod.slug !== 'inventory')
+          .filter((mod) => mod.slug !== 'crm' && mod.slug !== 'inventory' && mod.slug !== 'tasks')
           .map((mod) => {
             const Icon = ICON_MAP[mod.icon] ?? Home;
             return (
@@ -175,6 +202,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               />
             );
           })}
+
+        {hasTasks && <TasksNavGroup currentPath={pathname} onNavigate={closeSidebar} />}
 
         <div className="my-2 border-t border-white/10" />
         <NavItem href="/settings" icon={Settings} label="Configuración" currentPath={pathname} onClick={closeSidebar} />

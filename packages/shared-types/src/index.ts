@@ -370,3 +370,150 @@ export const MODULE_CATALOG: ModuleCatalogItem[] = [
   { slug: 'tasks', name: 'Tareas', description: 'Tableros Kanban y checklists', icon: 'CheckSquare', route: '/tasks', dependencies: [] },
   { slug: 'reports', name: 'Reportes', description: 'Dashboards y analytics', icon: 'BarChart3', route: '/reports', dependencies: [] },
 ];
+
+// ─── Email ────────────────────────────────────────────────────────────────────
+
+export interface EmailTemplate {
+  id: string;
+  tenantId: string;
+  name: string;
+  subject: string;
+  body: string;
+  variables: string[];
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EmailCampaign {
+  id: string;
+  tenantId: string;
+  name: string;
+  templateId: string;
+  template?: EmailTemplate;
+  status: string;
+  segmentFilter: Record<string, unknown>;
+  scheduledAt: string | null;
+  sentAt: string | null;
+  totalRecipients: number;
+  sentCount: number;
+  openedCount: number;
+  createdAt: string;
+}
+
+export interface EmailLog {
+  id: string;
+  contactId: string;
+  contact?: Contact;
+  to: string;
+  subject: string;
+  status: string;
+  sentAt: string | null;
+  openedAt: string | null;
+  createdAt: string;
+}
+
+// ─── Calendar ─────────────────────────────────────────────────────────────────
+
+export interface CalendarEvent {
+  id: string;
+  tenantId: string;
+  title: string;
+  description: string | null;
+  type: string;
+  contactId: string | null;
+  contact?: Contact;
+  quoteId: string | null;
+  startDate: string;
+  endDate: string;
+  setupDate: string | null;
+  teardownDate: string | null;
+  location: string | null;
+  address: string | null;
+  status: string;
+  color: string | null;
+  budget: number | null;
+  notes: string | null;
+  assignedToId: string | null;
+  assignedTo?: { firstName: string; lastName: string };
+  equipment?: EventEquipmentItem[];
+  boards?: Board[];
+  createdAt: string;
+}
+
+export interface EventEquipmentItem {
+  id: string;
+  eventId: string;
+  stockItemId: string;
+  stockItem?: StockItem;
+  checkedOutAt: string | null;
+  returnedAt: string | null;
+  conditionOnReturn: string | null;
+}
+
+export interface EventStats {
+  total: number;
+  byType: Record<string, number>;
+  byStatus: Record<string, number>;
+  thisMonth: number;
+  nextMonth: number;
+}
+
+// ─── Tasks ────────────────────────────────────────────────────────────────────
+
+export interface Board {
+  id: string;
+  tenantId: string;
+  name: string;
+  description: string | null;
+  eventId: string | null;
+  event?: { title: string };
+  isArchived: boolean;
+  columns?: BoardColumn[];
+  _count?: { tasks: number };
+  createdAt: string;
+}
+
+export interface BoardColumn {
+  id: string;
+  boardId: string;
+  name: string;
+  color: string | null;
+  sortOrder: number;
+  tasks?: Task[];
+}
+
+export interface Task {
+  id: string;
+  tenantId: string;
+  boardId: string;
+  columnId: string;
+  title: string;
+  description: string | null;
+  assignedToId: string | null;
+  assignedTo?: { firstName: string; lastName: string };
+  priority: string;
+  dueDate: string | null;
+  completedAt: string | null;
+  sortOrder: number;
+  checklistItems: { id: string; text: string; completed: boolean }[];
+  tags: string[];
+  _count?: { comments: number };
+  createdAt: string;
+}
+
+export interface TaskComment {
+  id: string;
+  taskId: string;
+  userId: string;
+  user?: { firstName: string; lastName: string; avatarUrl: string | null };
+  content: string;
+  createdAt: string;
+}
+
+export interface TaskStats {
+  total: number;
+  completed: number;
+  overdue: number;
+  byPriority: Record<string, number>;
+}

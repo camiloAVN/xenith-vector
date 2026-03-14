@@ -11,6 +11,9 @@ import { ModuleRegistryModule } from './core/module-registry/module-registry.mod
 import { CrmModule } from './modules/crm/crm.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { QuotesModule } from './modules/quotes/quotes.module';
+import { EmailModule } from './modules/email/email.module';
+import { CalendarModule } from './modules/calendar/calendar.module';
+import { TasksModule } from './modules/tasks/tasks.module';
 import { validate } from './config/env.validation';
 
 @Module({
@@ -29,6 +32,9 @@ import { validate } from './config/env.validation';
     CrmModule,
     InventoryModule,
     QuotesModule,
+    EmailModule,
+    CalendarModule,
+    TasksModule,
   ],
   controllers: [AppController],
   providers: [AppService],

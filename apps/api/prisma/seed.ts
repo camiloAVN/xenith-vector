@@ -573,6 +573,164 @@ async function main() {
   }
   console.log('✅ FAC-001 created');
 
+  // ── Tenant Modules: Add calendar, tasks ───────────────────────────────────
+  for (const moduleSlug of ['calendar', 'tasks']) {
+    await prisma.tenantModule.upsert({
+      where: { tenantId_moduleSlug: { tenantId: tenant.id, moduleSlug } },
+      update: { isActive: true },
+      create: { tenantId: tenant.id, moduleSlug, isActive: true },
+    });
+  }
+  console.log('✅ Calendar & Tasks modules activated');
+
+  // ── Email Templates ───────────────────────────────────────────────────────
+  let tmpl1 = await prisma.emailTemplate.findFirst({ where: { tenantId: tenant.id, name: 'Confirmación de Reserva' } });
+  if (!tmpl1) {
+    tmpl1 = await prisma.emailTemplate.create({
+      data: {
+        tenantId: tenant.id,
+        name: 'Confirmación de Reserva',
+        subject: 'Confirmación - {{eventTitle}}',
+        body: `<h2>Hola {{firstName}},</h2><p>Queremos confirmar tu reserva para <strong>{{eventTitle}}</strong> el día <strong>{{eventDate}}</strong>.</p><p>Estamos emocionados de trabajar contigo. Cualquier consulta, estamos a tu disposición.</p><p>Saludos,<br/>{{companyName}}</p>`,
+        variables: ['firstName', 'lastName', 'eventTitle', 'eventDate', 'companyName'],
+        isActive: false,
+      },
+    });
+  }
+
+  let tmpl2 = await prisma.emailTemplate.findFirst({ where: { tenantId: tenant.id, name: 'Seguimiento Post-Evento' } });
+  if (!tmpl2) {
+    tmpl2 = await prisma.emailTemplate.create({
+      data: {
+        tenantId: tenant.id,
+        name: 'Seguimiento Post-Evento',
+        subject: '¿Cómo estuvo todo, {{firstName}}?',
+        body: `<h2>Hola {{firstName}},</h2><p>Esperamos que tu evento haya sido un éxito. Nos encantaría saber tu opinión sobre nuestros servicios.</p><p>¿Podrías compartir tu experiencia con nosotros?</p><p>Gracias,<br/>{{companyName}}</p>`,
+        variables: ['firstName', 'companyName'],
+        isActive: false,
+      },
+    });
+  }
+  console.log('✅ Email templates created');
+
+  // ── Calendar Events ───────────────────────────────────────────────────────
+  const now = new Date();
+  const twoWeeks = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+  const oneMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const pastDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const anaMartinezContact = contacts['Ana Martínez'];
+
+  let eventBoda = await prisma.event.findFirst({ where: { tenantId: tenant.id, title: 'Boda Rodríguez-García' } });
+  if (!eventBoda) {
+    eventBoda = await prisma.event.create({
+      data: {
+        tenantId: tenant.id,
+        title: 'Boda Rodríguez-García',
+        description: 'Boda completa con cobertura audiovisual, iluminación y sonido.',
+        type: 'WEDDING',
+        status: 'CONFIRMED',
+        contactId: anaMartinezContact.id,
+        startDate: new Date(twoWeeks.getFullYear(), twoWeeks.getMonth(), twoWeeks.getDate(), 16, 0),
+        endDate: new Date(twoWeeks.getFullYear(), twoWeeks.getMonth(), twoWeeks.getDate(), 23, 0),
+        setupDate: new Date(twoWeeks.getFullYear(), twoWeeks.getMonth(), twoWeeks.getDate() - 1, 9, 0),
+        teardownDate: new Date(twoWeeks.getFullYear(), twoWeeks.getMonth(), twoWeeks.getDate() + 1, 10, 0),
+        location: 'Club Campestre Bogotá',
+        address: 'Cra. 14 #198-20, Bogotá',
+        color: '#EC4899',
+        budget: 2500000,
+        notes: 'Ceremonia religiosa + recepción. Cliente VIP.',
+        assignedToId: tenantAdmin.id,
+        createdById: tenantAdmin.id,
+      },
+    });
+  }
+
+  let eventTechco = await prisma.event.findFirst({ where: { tenantId: tenant.id, title: 'Lanzamiento Producto TechCo' } });
+  if (!eventTechco) {
+    eventTechco = await prisma.event.create({
+      data: {
+        tenantId: tenant.id,
+        title: 'Lanzamiento Producto TechCo',
+        description: 'Evento corporativo de lanzamiento con transmisión en vivo.',
+        type: 'CORPORATE',
+        status: 'TENTATIVE',
+        startDate: new Date(oneMonth.getFullYear(), oneMonth.getMonth(), oneMonth.getDate(), 10, 0),
+        endDate: new Date(oneMonth.getFullYear(), oneMonth.getMonth(), oneMonth.getDate(), 18, 0),
+        location: 'Centro de Convenciones Ágora',
+        address: 'Cl. 24 #38-47, Bogotá',
+        color: '#3B82F6',
+        budget: 5000000,
+        assignedToId: tenantAdmin.id,
+        createdById: tenantAdmin.id,
+      },
+    });
+  }
+
+  let eventFestival = await prisma.event.findFirst({ where: { tenantId: tenant.id, title: 'Festival de Música Parque' } });
+  if (!eventFestival) {
+    eventFestival = await prisma.event.create({
+      data: {
+        tenantId: tenant.id,
+        title: 'Festival de Música Parque',
+        description: 'Festival al aire libre con múltiples escenarios.',
+        type: 'CONCERT',
+        status: 'COMPLETED',
+        startDate: new Date(pastDate.getFullYear(), pastDate.getMonth(), pastDate.getDate(), 14, 0),
+        endDate: new Date(pastDate.getFullYear(), pastDate.getMonth(), pastDate.getDate(), 22, 0),
+        location: 'Parque Simón Bolívar',
+        address: 'Bogotá, Colombia',
+        color: '#8B5CF6',
+        budget: 8000000,
+        createdById: tenantAdmin.id,
+      },
+    });
+  }
+  console.log('✅ Calendar events created');
+
+  // ── Boards & Tasks ────────────────────────────────────────────────────────
+  let boardBoda = await prisma.board.findFirst({ where: { tenantId: tenant.id, name: 'Boda Rodríguez - Logística' } });
+  if (!boardBoda) {
+    boardBoda = await prisma.board.create({
+      data: {
+        tenantId: tenant.id,
+        name: 'Boda Rodríguez - Logística',
+        description: 'Tablero de logística y coordinación para la boda',
+        eventId: eventBoda.id,
+        createdById: tenantAdmin.id,
+      },
+    });
+    const col1 = await prisma.boardColumn.create({ data: { boardId: boardBoda.id, name: 'Por Hacer', color: '#64748B', sortOrder: 0 } });
+    const col2 = await prisma.boardColumn.create({ data: { boardId: boardBoda.id, name: 'En Proceso', color: '#F59E0B', sortOrder: 1 } });
+    const col3 = await prisma.boardColumn.create({ data: { boardId: boardBoda.id, name: 'Listo', color: '#10B981', sortOrder: 2 } });
+
+    await prisma.task.create({ data: { tenantId: tenant.id, boardId: boardBoda.id, columnId: col1.id, title: 'Confirmar lista de equipos de audio', priority: 'HIGH', dueDate: new Date(twoWeeks.getTime() - 7 * 24 * 60 * 60 * 1000), checklistItems: [{ id: '1', text: 'Parlantes QSC K12.2 x2', completed: true }, { id: '2', text: 'Micrófonos SM58 x4', completed: false }, { id: '3', text: 'Consola digital', completed: false }], tags: ['audio', 'equipos'], createdById: tenantAdmin.id, sortOrder: 0 } });
+    await prisma.task.create({ data: { tenantId: tenant.id, boardId: boardBoda.id, columnId: col1.id, title: 'Coordinar transporte de equipos', priority: 'MEDIUM', dueDate: new Date(twoWeeks.getTime() - 3 * 24 * 60 * 60 * 1000), tags: ['logística'], createdById: tenantAdmin.id, sortOrder: 1 } });
+    await prisma.task.create({ data: { tenantId: tenant.id, boardId: boardBoda.id, columnId: col2.id, title: 'Preparar playlist de ceremonia', priority: 'MEDIUM', assignedToId: tenantAdmin.id, checklistItems: [{ id: '1', text: 'Música entrada novia', completed: true }, { id: '2', text: 'Música salida', completed: false }], tags: ['música'], createdById: tenantAdmin.id, sortOrder: 0 } });
+    await prisma.task.create({ data: { tenantId: tenant.id, boardId: boardBoda.id, columnId: col3.id, title: 'Firma de contrato y anticipo', priority: 'URGENT', completedAt: new Date(), tags: ['admin'], createdById: tenantAdmin.id, sortOrder: 0 } });
+  }
+
+  let boardGeneral = await prisma.board.findFirst({ where: { tenantId: tenant.id, name: 'Tareas Generales' } });
+  if (!boardGeneral) {
+    boardGeneral = await prisma.board.create({
+      data: {
+        tenantId: tenant.id,
+        name: 'Tareas Generales',
+        description: 'Tablero de tareas generales del equipo',
+        createdById: tenantAdmin.id,
+      },
+    });
+    const gCol1 = await prisma.boardColumn.create({ data: { boardId: boardGeneral.id, name: 'Pendiente', color: '#64748B', sortOrder: 0 } });
+    const gCol2 = await prisma.boardColumn.create({ data: { boardId: boardGeneral.id, name: 'En Progreso', color: '#F59E0B', sortOrder: 1 } });
+    await prisma.boardColumn.create({ data: { boardId: boardGeneral.id, name: 'Revisión', color: '#6366F1', sortOrder: 2 } });
+    const gCol4 = await prisma.boardColumn.create({ data: { boardId: boardGeneral.id, name: 'Completado', color: '#10B981', sortOrder: 3 } });
+
+    await prisma.task.create({ data: { tenantId: tenant.id, boardId: boardGeneral.id, columnId: gCol1.id, title: 'Actualizar catálogo de productos en web', priority: 'LOW', tags: ['marketing'], createdById: tenantAdmin.id, sortOrder: 0 } });
+    await prisma.task.create({ data: { tenantId: tenant.id, boardId: boardGeneral.id, columnId: gCol1.id, title: 'Revisar cotizaciones vencidas del trimestre', priority: 'HIGH', dueDate: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000), tags: ['ventas'], createdById: tenantAdmin.id, sortOrder: 1 } });
+    await prisma.task.create({ data: { tenantId: tenant.id, boardId: boardGeneral.id, columnId: gCol2.id, title: 'Inventario físico bodega principal', priority: 'URGENT', assignedToId: tenantAdmin.id, dueDate: new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000), checklistItems: [{ id: '1', text: 'Zona Audio', completed: true }, { id: '2', text: 'Zona Video', completed: false }, { id: '3', text: 'Estructura', completed: false }], tags: ['inventario'], createdById: tenantAdmin.id, sortOrder: 0 } });
+    await prisma.task.create({ data: { tenantId: tenant.id, boardId: boardGeneral.id, columnId: gCol4.id, title: 'Capacitación equipo en nuevo software', priority: 'MEDIUM', completedAt: new Date(), tags: ['rrhh'], createdById: tenantAdmin.id, sortOrder: 0 } });
+  }
+  console.log('✅ Boards and tasks created');
+
   console.log('🎉 Seed complete!');
 }
 
