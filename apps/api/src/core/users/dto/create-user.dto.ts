@@ -1,6 +1,6 @@
 import {
   IsEmail,
-  IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -16,12 +16,12 @@ export class CreateUserDto {
   password!: string;
 
   @IsString()
-  @IsNotEmpty()
-  firstName!: string;
+  @IsOptional()
+  firstName?: string;
 
   @IsString()
-  @IsNotEmpty()
-  lastName!: string;
+  @IsOptional()
+  lastName?: string;
 
   @IsUUID()
   roleId!: string;
@@ -29,4 +29,12 @@ export class CreateUserDto {
   @IsOptional()
   @IsString()
   avatarUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  position?: string;
+
+  @IsOptional()
+  @IsObject()
+  modulePermissions?: Record<string, { view: boolean; edit: boolean }>;
 }

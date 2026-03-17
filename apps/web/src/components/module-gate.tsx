@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/providers/auth-provider';
-import { hasModule } from '@/lib/module-loader';
+import { canViewModule } from '@/lib/module-loader';
 
 interface ModuleGateProps {
   moduleSlug: string;
@@ -14,7 +14,10 @@ export function ModuleGate({ moduleSlug, children }: ModuleGateProps) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
-  const allowed = !isLoading && user !== null && hasModule(user.modules, moduleSlug);
+  const allowed =
+    !isLoading &&
+    user !== null &&
+    canViewModule(user.modules, user.modulePermissions ?? {}, moduleSlug);
 
   useEffect(() => {
     if (!isLoading && user !== null && !allowed) {

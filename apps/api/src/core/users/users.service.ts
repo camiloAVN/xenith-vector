@@ -16,6 +16,8 @@ const USER_SELECT = {
   firstName: true,
   lastName: true,
   avatarUrl: true,
+  position: true,
+  modulePermissions: true,
   isActive: true,
   isSuperAdmin: true,
   lastLoginAt: true,
@@ -46,20 +48,28 @@ export class UsersService {
     });
     if (exists) throw new ConflictException('Email already exists in this tenant');
 
-    const { password, ...rest } = dto;
+    const { password, modulePermissions, ...rest } = dto;
     const passwordHash = await bcrypt.hash(password, 10);
 
     return this.prisma.user.create({
-      data: { ...rest, passwordHash, tenantId },
+      data: {
+        ...rest,
+        firstName: rest.firstName ?? '',
+        lastName: rest.lastName ?? '',
+        passwordHash,
+        tenantId,
+        modulePermissions: (modulePermissions as object) ?? {},
+      },
       select: USER_SELECT,
     });
   }
 
   async update(id: string, dto: UpdateUserDto, tenantId: string) {
     await this.findById(id, tenantId);
-    const { password, ...rest } = dto;
+    const { password, modulePermissions, ...rest } = dto;
     const data: Record<string, unknown> = { ...rest };
     if (password) data.passwordHash = await bcrypt.hash(password, 10);
+    if (modulePermissions !== undefined) data.modulePermissions = modulePermissions as object;
     return this.prisma.user.update({ where: { id }, data, select: USER_SELECT });
   }
 

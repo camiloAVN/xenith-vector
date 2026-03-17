@@ -25,10 +25,11 @@ import {
   MapPin,
   ArrowRightLeft,
   Zap,
+  UserCog,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/providers/auth-provider';
-import { getActiveModules, hasModule } from '@/lib/module-loader';
+import { getActiveModules, canViewModule } from '@/lib/module-loader';
 import { NotificationsBell } from '@/components/notifications-bell';
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -206,12 +207,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const activeModules = getActiveModules(user?.modules ?? []);
-  const hasCrm = hasModule(user?.modules ?? [], 'crm');
-  const hasInventory = hasModule(user?.modules ?? [], 'inventory');
-  const hasTasks = hasModule(user?.modules ?? [], 'tasks');
-  const hasReports = hasModule(user?.modules ?? [], 'reports');
-  const hasQuotes = hasModule(user?.modules ?? [], 'quotes');
+  const modulePerms = user?.modulePermissions ?? {};
+  const hasCrm = canViewModule(user?.modules ?? [], modulePerms, 'crm');
+  const hasInventory = canViewModule(user?.modules ?? [], modulePerms, 'inventory');
+  const hasTasks = canViewModule(user?.modules ?? [], modulePerms, 'tasks');
+  const hasReports = canViewModule(user?.modules ?? [], modulePerms, 'reports');
+  const hasQuotes = canViewModule(user?.modules ?? [], modulePerms, 'quotes');
+  const activeModules = getActiveModules(user?.modules ?? []).filter(
+    (mod) => canViewModule(user?.modules ?? [], modulePerms, mod.slug),
+  );
   const closeSidebar = () => setSidebarOpen(false);
 
   const sidebarContent = (
@@ -265,7 +269,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <div className="my-2 border-t border-white/10" />
         <NavItem href="/settings" icon={Settings} label="Configuración" currentPath={pathname} onClick={closeSidebar} />
-        {user?.isSuperAdmin && (
+        {(user?.role === 'admin' || user?.role === 'super_admin' || user?.isSuperAdmin) && (
+          <NavItem href="/users" icon={UserCog} label="Usuarios" currentPath={pathname} onClick={closeSidebar} />
+        )}
+        {(user?.isSuperAdmin || user?.role === 'super_admin') && (
           <NavItem href="/admin" icon={Shield} label="Admin Panel" currentPath={pathname} onClick={closeSidebar} />
         )}
       </nav>

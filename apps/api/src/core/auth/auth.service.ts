@@ -97,6 +97,7 @@ export class AuthService implements OnModuleInit {
       role: user.role.slug,
       isSuperAdmin: user.isSuperAdmin,
       modules,
+      modulePermissions: (user.modulePermissions as Record<string, { view: boolean; edit: boolean }>) ?? {},
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -157,6 +158,7 @@ export class AuthService implements OnModuleInit {
       role: user.role.slug,
       isSuperAdmin: user.isSuperAdmin,
       modules,
+      modulePermissions: (user.modulePermissions as Record<string, { view: boolean; edit: boolean }>) ?? {},
     };
 
     return {

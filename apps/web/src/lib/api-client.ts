@@ -39,9 +39,13 @@ async function request<T>(
   const res = await fetch(`${BASE_URL}/api${path}`, { ...options, headers });
 
   if (res.status === 401 && retry) {
-    const newToken = await refreshAccessToken();
+    // Only attempt refresh + redirect if the user had an active session.
+    // Without a refresh token the request is unauthenticated (e.g. a failed
+    // login attempt) — in that case just surface the error to the caller.
+    const hadSession = !!getRefreshToken();
+    const newToken = hadSession ? await refreshAccessToken() : null;
     if (newToken) return request<T>(path, options, false);
-    if (typeof window !== 'undefined') window.location.href = '/login';
+    if (hadSession && typeof window !== 'undefined') window.location.href = '/login';
     throw new Error('Unauthorized');
   }
 

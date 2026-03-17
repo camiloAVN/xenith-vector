@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Building2, Settings, ArrowLeft, LogOut, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Building2, Settings, ArrowLeft, LogOut, UserCog, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/providers/auth-provider';
 
 function AdminNavItem({
@@ -50,6 +50,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <AdminNavItem href="/admin" icon={LayoutDashboard} label="Dashboard" currentPath={pathname} />
           <AdminNavItem href="/admin/tenants" icon={Building2} label="Tenants" currentPath={pathname} />
           <AdminNavItem href="/admin/settings" icon={Settings} label="Configuración" currentPath={pathname} />
+          <AdminNavItem href="/users" icon={UserCog} label="Usuarios" currentPath={pathname} />
 
           <div className="my-2 border-t border-violet-800" />
           <Link

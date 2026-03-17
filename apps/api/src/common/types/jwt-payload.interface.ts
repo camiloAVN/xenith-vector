@@ -5,4 +5,5 @@ export interface JwtPayload {
   role: string;
   isSuperAdmin: boolean;
   modules: string[];
+  modulePermissions: Record<string, { view: boolean; edit: boolean }>;
 }
