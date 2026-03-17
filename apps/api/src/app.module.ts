@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DatabaseModule } from './database/database.module';
@@ -14,6 +16,9 @@ import { QuotesModule } from './modules/quotes/quotes.module';
 import { EmailModule } from './modules/email/email.module';
 import { CalendarModule } from './modules/calendar/calendar.module';
 import { TasksModule } from './modules/tasks/tasks.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { NotificationsModule } from './core/notifications/notifications.module';
+import { SuperAdminModule } from './core/super-admin/super-admin.module';
 import { validate } from './config/env.validation';
 
 @Module({
@@ -23,6 +28,13 @@ import { validate } from './config/env.validation';
       envFilePath: ['../../.env', '.env'],
       validate,
     }),
+    ThrottlerModule.forRoot([
+      {
+        name: 'default',
+        ttl: 60000,
+        limit: 200,
+      },
+    ]),
     DatabaseModule,
     AuthModule,
     TenantModule,
@@ -35,8 +47,14 @@ import { validate } from './config/env.validation';
     EmailModule,
     CalendarModule,
     TasksModule,
+    ReportsModule,
+    NotificationsModule,
+    SuperAdminModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}

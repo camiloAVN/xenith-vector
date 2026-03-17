@@ -1,6 +1,7 @@
 import {
+  ForbiddenException,
   Injectable,
-  NotFoundException,
+  OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -9,21 +10,36 @@ import { PrismaService } from '../../database/prisma.service';
 import { JwtPayload } from '../../common/types/jwt-payload.interface';
 import { LoginDto } from './dto/login.dto';
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
+  // Pre-generated at startup for timing normalization (prevents user enumeration
+  // via response time differences when the user email doesn't exist).
+  private dummyHash!: string;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
   ) {}
 
-  async login(dto: LoginDto) {
+  async onModuleInit() {
+    this.dummyHash = await bcrypt.hash('__dummy_timing_normalization__', 10);
+  }
+
+  async login(dto: LoginDto, _ip?: string) {
     let tenantId: string | null = null;
 
     if (dto.tenantSlug) {
       const tenant = await this.prisma.tenant.findUnique({
         where: { slug: dto.tenantSlug },
       });
-      if (!tenant) throw new NotFoundException('Tenant not found');
+      if (!tenant) {
+        // Run dummy compare to normalize timing and prevent tenant enumeration
+        await bcrypt.compare(dto.password, this.dummyHash);
+        throw new UnauthorizedException('Credenciales incorrectas');
+      }
       tenantId = tenant.id;
     }
 
@@ -32,10 +48,39 @@ export class AuthService {
       include: { role: true },
     });
 
-    if (!user) throw new UnauthorizedException('Invalid credentials');
+    // Always run bcrypt regardless of whether the user exists.
+    // This normalizes response time and prevents email enumeration via timing.
+    const isValid = await bcrypt.compare(
+      dto.password,
+      user?.passwordHash ?? this.dummyHash,
+    );
 
-    const isValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!isValid) throw new UnauthorizedException('Invalid credentials');
+    // Check lockout AFTER bcrypt to keep timing consistent
+    if (user && user.lockedUntil && user.lockedUntil > new Date()) {
+      const minutesLeft = Math.ceil(
+        (user.lockedUntil.getTime() - Date.now()) / 60000,
+      );
+      throw new ForbiddenException(
+        `Cuenta bloqueada temporalmente. Intenta de nuevo en ${minutesLeft} minuto(s).`,
+      );
+    }
+
+    if (!user || !isValid) {
+      // Increment failed attempts only when the user exists (not for phantom emails)
+      if (user) {
+        const newAttempts = user.failedLoginAttempts + 1;
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data: {
+            failedLoginAttempts: newAttempts,
+            ...(newAttempts >= MAX_FAILED_ATTEMPTS && {
+              lockedUntil: new Date(Date.now() + LOCKOUT_DURATION_MS),
+            }),
+          },
+        });
+      }
+      throw new UnauthorizedException('Credenciales incorrectas');
+    }
 
     const modules = tenantId
       ? (
@@ -57,9 +102,14 @@ export class AuthService {
     const accessToken = this.jwtService.sign(payload);
     const refreshToken = await this.generateRefreshToken(user.id);
 
+    // Reset lockout counters and update last login on success
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { lastLoginAt: new Date() },
+      data: {
+        lastLoginAt: new Date(),
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      },
     });
 
     return {

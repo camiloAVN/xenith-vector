@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/providers/auth-provider';
 import { getActiveModules, hasModule } from '@/lib/module-loader';
+import { NotificationsBell } from '@/components/notifications-bell';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Users,
@@ -159,6 +160,47 @@ function CrmNavGroup({ currentPath, onNavigate }: { currentPath: string; onNavig
   );
 }
 
+function ReportsNavGroup({
+  currentPath,
+  onNavigate,
+  hasSubItems,
+}: {
+  currentPath: string;
+  onNavigate?: () => void;
+  hasSubItems: { crm: boolean; inventory: boolean; quotes: boolean };
+}) {
+  const reportsActive = currentPath.startsWith('/reports');
+  const [open, setOpen] = useState(reportsActive);
+  return (
+    <div>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+          reportsActive ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+        }`}
+      >
+        <BarChart3 size={18} />
+        <span className="flex-1 text-left">Reportes</span>
+        <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-1 space-y-0.5">
+          <NavItem href="/reports" icon={BarChart3} label="Dashboard" currentPath={currentPath} onClick={onNavigate} indent />
+          {hasSubItems.crm && (
+            <NavItem href="/reports/crm" icon={Users} label="CRM" currentPath={currentPath} onClick={onNavigate} indent />
+          )}
+          {hasSubItems.inventory && (
+            <NavItem href="/reports/inventory" icon={Package} label="Inventario" currentPath={currentPath} onClick={onNavigate} indent />
+          )}
+          {hasSubItems.quotes && (
+            <NavItem href="/reports/financial" icon={FileText} label="Financiero" currentPath={currentPath} onClick={onNavigate} indent />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
@@ -168,6 +210,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const hasCrm = hasModule(user?.modules ?? [], 'crm');
   const hasInventory = hasModule(user?.modules ?? [], 'inventory');
   const hasTasks = hasModule(user?.modules ?? [], 'tasks');
+  const hasReports = hasModule(user?.modules ?? [], 'reports');
+  const hasQuotes = hasModule(user?.modules ?? [], 'quotes');
   const closeSidebar = () => setSidebarOpen(false);
 
   const sidebarContent = (
@@ -188,7 +232,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {hasInventory && <InventoryNavGroup currentPath={pathname} onNavigate={closeSidebar} />}
 
         {activeModules
-          .filter((mod) => mod.slug !== 'crm' && mod.slug !== 'inventory' && mod.slug !== 'tasks')
+          .filter(
+            (mod) =>
+              mod.slug !== 'crm' &&
+              mod.slug !== 'inventory' &&
+              mod.slug !== 'tasks' &&
+              mod.slug !== 'reports',
+          )
           .map((mod) => {
             const Icon = ICON_MAP[mod.icon] ?? Home;
             return (
@@ -205,6 +255,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {hasTasks && <TasksNavGroup currentPath={pathname} onNavigate={closeSidebar} />}
 
+        {hasReports && (
+          <ReportsNavGroup
+            currentPath={pathname}
+            onNavigate={closeSidebar}
+            hasSubItems={{ crm: hasCrm, inventory: hasInventory, quotes: hasQuotes }}
+          />
+        )}
+
         <div className="my-2 border-t border-white/10" />
         <NavItem href="/settings" icon={Settings} label="Configuración" currentPath={pathname} onClick={closeSidebar} />
         {user?.isSuperAdmin && (
@@ -212,18 +270,31 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         )}
       </nav>
 
-      <div className="flex items-center justify-between border-t border-white/10 px-4 py-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-slate-200">{user?.email ?? user?.role ?? 'Usuario'}</p>
-          <p className="truncate text-xs text-slate-500">{user?.sub?.slice(0, 8)}…</p>
+      <div className="border-t border-white/10 px-3 py-3">
+        <div className="flex items-center gap-2">
+          <Link
+            href="/profile"
+            onClick={closeSidebar}
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-2 transition-colors hover:bg-white/5"
+          >
+            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-indigo-500/20 text-sm font-semibold text-indigo-300">
+              {(user?.email ?? user?.role ?? 'U').charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-slate-200">
+                {user?.email ?? user?.role ?? 'Usuario'}
+              </p>
+              <p className="truncate text-xs capitalize text-slate-500">{user?.role ?? ''}</p>
+            </div>
+          </Link>
+          <button
+            onClick={logout}
+            className="flex-shrink-0 rounded-xl p-1.5 text-slate-400 hover:bg-white/5 hover:text-slate-200"
+            title="Cerrar sesión"
+          >
+            <LogOut size={16} />
+          </button>
         </div>
-        <button
-          onClick={logout}
-          className="ml-2 rounded-xl p-1.5 text-slate-400 hover:bg-white/5 hover:text-slate-200"
-          title="Cerrar sesión"
-        >
-          <LogOut size={16} />
-        </button>
       </div>
     </aside>
   );
@@ -266,6 +337,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </nav>
 
           <div className="flex items-center gap-2">
+            <NotificationsBell />
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500/20 text-sm font-semibold text-indigo-300">
               {(user?.email ?? user?.role ?? 'U').charAt(0).toUpperCase()}
             </div>

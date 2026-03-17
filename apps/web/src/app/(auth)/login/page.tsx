@@ -25,7 +25,14 @@ export default function LoginPage() {
       });
       router.push(isSuperAdmin ? '/admin' : '/dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Credenciales incorrectas');
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('Too Many Requests') || msg.includes('HTTP 429')) {
+        setError('Demasiados intentos fallidos. Espera un minuto antes de intentar de nuevo.');
+      } else if (msg.includes('bloqueada') || msg.includes('locked')) {
+        setError(msg);
+      } else {
+        setError('Credenciales incorrectas. Verifica tus datos e intenta de nuevo.');
+      }
     } finally {
       setLoading(false);
     }

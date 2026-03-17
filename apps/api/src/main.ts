@@ -1,11 +1,18 @@
 import { NestFactory, Reflector } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { TenantGuard } from './common/guards/tenant.guard';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Trust reverse proxies (Railway, Heroku, nginx) for correct client IP detection
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
+  // Security headers: HSTS, X-Frame-Options, X-Content-Type-Options, etc.
+  app.use(helmet());
 
   app.setGlobalPrefix('api');
 

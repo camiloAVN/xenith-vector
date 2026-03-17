@@ -2,11 +2,25 @@ import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { CurrentTenantId } from '../../common/decorators/current-tenant-id.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { JwtPayload } from '../../common/types/jwt-payload.interface';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  // Own profile endpoints — must be defined before :id to avoid route conflicts
+  @Get('me')
+  getMe(@CurrentUser() user: JwtPayload) {
+    return this.usersService.getMe(user.sub);
+  }
+
+  @Patch('me/password')
+  changePassword(@CurrentUser() user: JwtPayload, @Body() dto: ChangePasswordDto) {
+    return this.usersService.changePassword(user.sub, dto);
+  }
 
   @Get()
   findAll(@CurrentTenantId() tenantId: string) {

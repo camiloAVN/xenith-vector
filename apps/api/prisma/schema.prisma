@@ -197,6 +197,14 @@ enum TaskPriority {
   URGENT
 }
 
+// ─── Notification enums ───────────────────────────────────────────────────────
+
+enum NotificationType {
+  INFO
+  WARNING
+  ALERT
+}
+
 // ─── Core models ─────────────────────────────────────────────────────────────
 
 model Tenant {
@@ -241,6 +249,7 @@ model Tenant {
   boards           Board[]
   tasks            Task[]
   taskComments     TaskComment[]
+  notifications    Notification[]
 }
 
 model TenantModule {
@@ -267,10 +276,12 @@ model User {
   lastName     String
   avatarUrl    String?
   roleId       String
-  isActive     Boolean   @default(true)
-  isSuperAdmin Boolean   @default(false)
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
+  isActive            Boolean   @default(true)
+  isSuperAdmin        Boolean   @default(false)
+  lastLoginAt         DateTime?
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
   tenant           Tenant?         @relation(fields: [tenantId], references: [id])
@@ -290,6 +301,7 @@ model User {
   assignedTasks    Task[]          @relation("TaskAssignee")
   createdTasks     Task[]          @relation("TaskCreator")
   taskComments     TaskComment[]
+  notifications    Notification[]
 
   @@unique([tenantId, email])
   @@index([tenantId, isActive])
@@ -995,4 +1007,24 @@ model TaskComment {
   user   User   @relation(fields: [userId], references: [id])
 
   @@index([taskId])
+}
+
+// ─── Notification models ───────────────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(uuid())
+  tenantId  String
+  userId    String
+  type      NotificationType @default(INFO)
+  title     String
+  message   String
+  isRead    Boolean          @default(false)
+  link      String?
+  createdAt DateTime         @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([tenantId, createdAt])
 }
