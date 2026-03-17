@@ -1,19 +1,100 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   BASE
+   ───────────────────────────────────────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #020617;
+  --foreground: #f8fafc;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   THEMES
+   In Tailwind v4 all color utilities reference CSS variables like --color-slate-950.
+   Overriding these per [data-theme] automatically cascades to ALL components
+   using those Tailwind classes — no component changes needed.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* ── DARK 1: Cyber Blue (default — matches Tailwind defaults, no overrides) ── */
+[data-theme="cyber-blue"] {
+  --background: #020617;
+  --foreground: #f8fafc;
+}
+
+/* ── DARK 2: Obsidian Cyan ───────────────────────────────────────────────── */
+[data-theme="obsidian"] {
+  /* Deeper dark navy backgrounds */
+  --color-slate-950: #020a14;
+  --color-slate-900: #071525;
+  --color-slate-800: #0e2035;
+
+  /* Electric cyan accent instead of indigo */
+  --color-indigo-600: #0891b2;
+  --color-indigo-500: #06b6d4;
+  --color-indigo-400: #22d3ee;
+  --color-indigo-300: #67e8f9;
+
+  --background: #020a14;
+  --foreground: #ecfeff;
+}
+
+/* ── LIGHT 1: Arctic Day ─────────────────────────────────────────────────── */
+/*
+   Strategy: invert the slate scale so dark→light and light→dark.
+   --color-white is overridden to dark so that:
+     • text-white     → dark readable text
+     • bg-white/5     → subtle dark wash (hover states)
+     • border-white/10 → subtle dark border (visible on white bg)
+*/
+[data-theme="arctic"] {
+  /* Backgrounds */
+  --color-slate-950: #f0f4f8;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #f1f5f9;
+
+  /* Swap near-white tones to near-black (used for hover text in sidebar) */
+  --color-slate-200: #334155;
+  --color-slate-300: #1e293b;
+
+  /* Swap white → dark (text-white, bg-white/5, border-white/10 all become dark) */
+  --color-white: #0f172a;
+
+  /* Bright blue accent — more legible on light background */
+  --color-indigo-600: #2563eb;
+  --color-indigo-500: #3b82f6;
+  --color-indigo-400: #60a5fa;
+  --color-indigo-300: #1d4ed8;
+
+  --background: #f0f4f8;
+  --foreground: #0f172a;
+}
+
+/* ── LIGHT 2: Cloud Pro ──────────────────────────────────────────────────── */
+[data-theme="cloud"] {
+  /* Backgrounds */
+  --color-slate-950: #f8fafc;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #f1f5f9;
+
+  /* Swap near-white tones to near-black */
+  --color-slate-200: #334155;
+  --color-slate-300: #1e293b;
+
+  /* Swap white → dark */
+  --color-white: #1e293b;
+
+  /* Keep company indigo, darker shade for light bg readability */
+  --color-indigo-600: #4f46e5;
+  --color-indigo-500: #6366f1;
+  --color-indigo-400: #818cf8;
+  --color-indigo-300: #4338ca;
+
+  --background: #f8fafc;
+  --foreground: #1e293b;
 }

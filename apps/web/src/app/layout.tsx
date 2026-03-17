@@ -9,7 +9,21 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        {/* Inline script to set theme before React hydrates — prevents flash */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                var t = localStorage.getItem('xenith-theme');
+                var valid = ['cyber-blue','obsidian','arctic','cloud'];
+                document.documentElement.setAttribute('data-theme', valid.includes(t) ? t : 'cyber-blue');
+              } catch(e) {}
+            `,
+          }}
+        />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>

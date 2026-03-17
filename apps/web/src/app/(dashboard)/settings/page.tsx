@@ -2,8 +2,9 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/providers/auth-provider';
 import { apiGet } from '@/lib/api-client';
+import { ThemeSelector } from '@/components/theme-selector';
 
-type Tab = 'general' | 'users' | 'roles' | 'billing';
+type Tab = 'general' | 'apariencia' | 'users' | 'roles' | 'billing';
 
 interface TenantUser {
   id: string;
@@ -43,6 +44,7 @@ export default function SettingsPage() {
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'general', label: 'General' },
+    { key: 'apariencia', label: 'Apariencia' },
     { key: 'users', label: 'Usuarios' },
     { key: 'roles', label: 'Roles' },
     { key: 'billing', label: 'Facturación' },
@@ -83,6 +85,18 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {tab === 'apariencia' && (
+        <div className="max-w-2xl space-y-4">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Personalización del Panel</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Elige el tema que mejor se adapte a ti. Tu preferencia se guarda en este dispositivo.
+            </p>
+          </div>
+          <ThemeSelector />
         </div>
       )}
 

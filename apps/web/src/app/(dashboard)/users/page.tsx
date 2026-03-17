@@ -275,7 +275,7 @@ export default function UsersPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  {u.isOwner && <Crown size={14} className="text-amber-400" title="Administrador general" />}
+                  {u.isOwner && <Crown size={14} className="text-amber-400" aria-label="Administrador general" />}
                   <p className="text-sm font-semibold text-white">{displayName(u)}</p>
                   <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-300">
                     {u.role.name}
