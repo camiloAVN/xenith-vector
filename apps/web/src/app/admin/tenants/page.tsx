@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Plus, ChevronRight } from 'lucide-react';
+import { Plus, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import { apiGet, apiPost } from '@/lib/api-client';
 import type { Tenant } from '@xenith/shared-types';
 
@@ -25,15 +25,23 @@ interface CreateTenantForm {
   slug: string;
   plan: string;
   logoUrl: string;
+  adminEmail: string;
+  adminPassword: string;
+  adminFirstName: string;
+  adminLastName: string;
 }
 
-const EMPTY_FORM: CreateTenantForm = { name: '', slug: '', plan: 'STARTER', logoUrl: '' };
+const EMPTY_FORM: CreateTenantForm = {
+  name: '', slug: '', plan: 'STARTER', logoUrl: '',
+  adminEmail: '', adminPassword: '', adminFirstName: '', adminLastName: '',
+};
 
 export default function TenantsPage() {
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState<CreateTenantForm>(EMPTY_FORM);
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -58,6 +66,10 @@ export default function TenantsPage() {
         slug: form.slug,
         plan: form.plan,
         ...(form.logoUrl ? { logoUrl: form.logoUrl } : {}),
+        ...(form.adminEmail ? { adminEmail: form.adminEmail } : {}),
+        ...(form.adminPassword ? { adminPassword: form.adminPassword } : {}),
+        ...(form.adminFirstName ? { adminFirstName: form.adminFirstName } : {}),
+        ...(form.adminLastName ? { adminLastName: form.adminLastName } : {}),
       });
       setShowModal(false);
       setForm(EMPTY_FORM);
@@ -154,45 +166,120 @@ export default function TenantsPage() {
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">Crear Tenant</h2>
+          <div className="w-full max-w-lg rounded-lg bg-white shadow-xl">
+            <div className="border-b border-gray-200 px-6 py-4">
+              <h2 className="text-lg font-semibold text-gray-900">Crear Tenant</h2>
+            </div>
             {error && (
-              <p className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+              <div className="mx-6 mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
             )}
-            <form onSubmit={handleCreate} className="space-y-3">
-              {([
-                { id: 'name', label: 'Nombre', type: 'text', placeholder: 'Mi Empresa' },
-                { id: 'slug', label: 'Slug', type: 'text', placeholder: 'mi-empresa' },
-                { id: 'logoUrl', label: 'Logo URL (opcional)', type: 'url', placeholder: 'https://...' },
-              ] as const).map(({ id, label, type, placeholder }) => (
-                <div key={id}>
-                  <label className="block text-sm font-medium text-gray-700">{label}</label>
-                  <input
-                    type={type}
-                    required={id !== 'logoUrl'}
-                    value={form[id]}
-                    onChange={(e) => setForm((f) => ({ ...f, [id]: e.target.value }))}
-                    placeholder={placeholder}
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
-                  />
+            <form onSubmit={handleCreate}>
+              <div className="max-h-[70vh] overflow-y-auto px-6 py-4 space-y-4">
+
+                {/* Tenant info */}
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">Información del tenant</p>
+                  <div className="space-y-3">
+                    {([
+                      { id: 'name', label: 'Nombre *', type: 'text', placeholder: 'Mi Empresa' },
+                      { id: 'slug', label: 'Slug *', type: 'text', placeholder: 'mi-empresa' },
+                      { id: 'logoUrl', label: 'Logo URL (opcional)', type: 'url', placeholder: 'https://...' },
+                    ] as const).map(({ id, label, type, placeholder }) => (
+                      <div key={id}>
+                        <label className="block text-sm font-medium text-gray-700">{label}</label>
+                        <input
+                          type={type}
+                          required={id !== 'logoUrl'}
+                          value={form[id]}
+                          onChange={(e) => setForm((f) => ({ ...f, [id]: e.target.value }))}
+                          placeholder={placeholder}
+                          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                        />
+                      </div>
+                    ))}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700">Plan *</label>
+                      <select
+                        value={form.plan}
+                        onChange={(e) => setForm((f) => ({ ...f, plan: e.target.value }))}
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                      >
+                        {Object.entries(PLAN_LABELS).map(([val, lbl]) => (
+                          <option key={val} value={val}>{lbl}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </div>
-              ))}
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Plan</label>
-                <select
-                  value={form.plan}
-                  onChange={(e) => setForm((f) => ({ ...f, plan: e.target.value }))}
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
-                >
-                  {Object.entries(PLAN_LABELS).map(([val, lbl]) => (
-                    <option key={val} value={val}>{lbl}</option>
-                  ))}
-                </select>
+
+                {/* Admin user */}
+                <div className="border-t border-gray-100 pt-4">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400">Cuenta de administrador <span className="normal-case font-normal text-gray-400">(opcional)</span></p>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Nombre</label>
+                        <input
+                          type="text"
+                          value={form.adminFirstName}
+                          onChange={(e) => setForm((f) => ({ ...f, adminFirstName: e.target.value }))}
+                          placeholder="Juan"
+                          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Apellido</label>
+                        <input
+                          type="text"
+                          value={form.adminLastName}
+                          onChange={(e) => setForm((f) => ({ ...f, adminLastName: e.target.value }))}
+                          placeholder="Pérez"
+                          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700">Correo electrónico</label>
+                      <input
+                        type="email"
+                        value={form.adminEmail}
+                        onChange={(e) => setForm((f) => ({ ...f, adminEmail: e.target.value }))}
+                        placeholder="admin@empresa.com"
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700">
+                        Contraseña{form.adminEmail && ' *'}
+                      </label>
+                      <div className="relative mt-1">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={form.adminPassword}
+                          onChange={(e) => setForm((f) => ({ ...f, adminPassword: e.target.value }))}
+                          required={!!form.adminEmail}
+                          placeholder="••••••••"
+                          autoComplete="new-password"
+                          className="block w-full rounded-md border border-gray-300 px-3 py-2 pr-9 text-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden"
+                        />
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          onClick={() => setShowPassword((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        >
+                          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-end gap-3 pt-2">
+
+              <div className="flex justify-end gap-3 border-t border-gray-200 px-6 py-4">
                 <button
                   type="button"
-                  onClick={() => { setShowModal(false); setForm(EMPTY_FORM); setError(''); }}
+                  onClick={() => { setShowModal(false); setForm(EMPTY_FORM); setError(''); setShowPassword(false); }}
                   className="rounded-md px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
                 >
                   Cancelar
@@ -202,7 +289,7 @@ export default function TenantsPage() {
                   disabled={submitting}
                   className="rounded-md bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
                 >
-                  {submitting ? 'Creando…' : 'Crear'}
+                  {submitting ? 'Creando…' : 'Crear Tenant'}
                 </button>
               </div>
             </form>

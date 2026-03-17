@@ -17,6 +17,16 @@ export class SuperAdminController {
     return this.superAdminService.getTenantUsage(id);
   }
 
+  @Get('tenants/:id/users')
+  getTenantUsers(@Param('id') id: string) {
+    return this.superAdminService.getTenantUsers(id);
+  }
+
+  @Get('tenants/:id/activity')
+  getTenantActivity(@Param('id') id: string) {
+    return this.superAdminService.getTenantActivity(id);
+  }
+
   @Get('audit-log')
   getAuditLog(
     @Query('tenantId') tenantId: string,

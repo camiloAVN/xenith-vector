@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { TenantService } from './tenant.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
+import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
 import { SuperAdminOnly } from '../../common/decorators/super-admin-only.decorator';
 
 @Controller('tenants')
@@ -37,5 +38,24 @@ export class TenantController {
   @Post(':id/reactivate')
   reactivate(@Param('id') id: string) {
     return this.tenantService.reactivate(id);
+  }
+
+  @Delete(':id')
+  delete(@Param('id') id: string) {
+    return this.tenantService.delete(id);
+  }
+
+  @Get(':id/admin-user')
+  getAdminUser(@Param('id') id: string) {
+    return this.tenantService.getAdminUser(id);
+  }
+
+  @Patch(':id/admin-user/:userId')
+  updateAdminUser(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @Body() dto: UpdateAdminUserDto,
+  ) {
+    return this.tenantService.updateAdminUser(id, userId, dto);
   }
 }
