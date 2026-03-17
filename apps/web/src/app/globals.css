@@ -98,3 +98,76 @@ body {
   --background: #f8fafc;
   --foreground: #1e293b;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   SCROLLBAR — themed, minimal & modern
+   Webkit (Chrome / Edge / Safari) + Firefox
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+/* Webkit */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 999px;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ── Per-theme scroll colors ────────────────────────────────────────────── */
+
+/* Cyber Blue */
+[data-theme="cyber-blue"] {
+  --scroll-track: rgba(255, 255, 255, 0.03);
+  --scroll-thumb: rgba(99, 102, 241, 0.35);
+  --scroll-thumb-hover: rgba(99, 102, 241, 0.65);
+}
+
+/* Obsidian Cyan */
+[data-theme="obsidian"] {
+  --scroll-track: rgba(255, 255, 255, 0.03);
+  --scroll-thumb: rgba(6, 182, 212, 0.35);
+  --scroll-thumb-hover: rgba(6, 182, 212, 0.65);
+}
+
+/* Arctic Day */
+[data-theme="arctic"] {
+  --scroll-track: rgba(15, 23, 42, 0.05);
+  --scroll-thumb: rgba(59, 130, 246, 0.30);
+  --scroll-thumb-hover: rgba(59, 130, 246, 0.55);
+}
+
+/* Cloud Pro */
+[data-theme="cloud"] {
+  --scroll-track: rgba(30, 41, 59, 0.05);
+  --scroll-thumb: rgba(99, 102, 241, 0.30);
+  --scroll-thumb-hover: rgba(99, 102, 241, 0.55);
+}
+
+/* Fallback for when no data-theme is set (matches cyber-blue default) */
+:root {
+  --scroll-track: rgba(255, 255, 255, 0.03);
+  --scroll-thumb: rgba(99, 102, 241, 0.35);
+  --scroll-thumb-hover: rgba(99, 102, 241, 0.65);
+}
