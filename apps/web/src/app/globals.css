@@ -4,8 +4,10 @@
    BASE
    ───────────────────────────────────────────────────────────────────────────── */
 :root {
-  --background: #020617;
-  --foreground: #f8fafc;
+  /* Default body is white — landing page & auth pages are light.
+     Dashboard layout sets its own bg via Tailwind (bg-slate-950). */
+  --background: #ffffff;
+  --foreground: #0f172a;
 }
 
 body {

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/login', '/register', '/forgot-password'];
+// '/' is the public landing page — must be accessible without authentication
+const PUBLIC_PATHS = ['/', '/login', '/register', '/forgot-password'];
 
 function decodeJwtPayload(token: string): { isSuperAdmin?: boolean; exp?: number } | null {
   try {
