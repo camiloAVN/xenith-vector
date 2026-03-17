@@ -278,6 +278,7 @@ model User {
   roleId            String
   isActive            Boolean   @default(true)
   isSuperAdmin        Boolean   @default(false)
+  isOwner             Boolean   @default(false)
   lastLoginAt         DateTime?
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?

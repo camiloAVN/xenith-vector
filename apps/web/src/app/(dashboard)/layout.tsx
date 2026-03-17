@@ -269,7 +269,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <div className="my-2 border-t border-white/10" />
         <NavItem href="/settings" icon={Settings} label="Configuración" currentPath={pathname} onClick={closeSidebar} />
-        {(user?.role === 'admin' || user?.role === 'super_admin' || user?.isSuperAdmin) && (
+        {(user?.isOwner || user?.isSuperAdmin || user?.role === 'super_admin' || user?.modulePermissions?.['users']?.view) && (
           <NavItem href="/users" icon={UserCog} label="Usuarios" currentPath={pathname} onClick={closeSidebar} />
         )}
         {(user?.isSuperAdmin || user?.role === 'super_admin') && (

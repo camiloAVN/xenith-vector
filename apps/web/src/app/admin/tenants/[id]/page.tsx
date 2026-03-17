@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, AlertTriangle, Pencil, Trash2, X, Check } from 'lucide-react';
+import { ArrowLeft, AlertTriangle, Pencil, Trash2, X, Check, Crown } from 'lucide-react';
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/lib/api-client';
 import { MODULE_CATALOG, type Tenant, type TenantModuleInfo } from '@xenith/shared-types';
 import { canActivateModule } from '@/lib/module-loader';
@@ -23,6 +23,7 @@ interface TenantUser {
   lastName: string;
   email: string;
   isActive: boolean;
+  isOwner: boolean;
   role?: { name: string };
 }
 
@@ -460,16 +461,41 @@ export default function TenantDetailPage() {
                 className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3"
               >
                 <div>
-                  <p className="text-sm font-medium text-gray-900">
-                    {u.firstName} {u.lastName}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    {u.isOwner && <Crown size={13} className="text-amber-500" />}
+                    <p className="text-sm font-medium text-gray-900">
+                      {u.firstName} {u.lastName}
+                    </p>
+                    {u.isOwner && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">Propietario</span>
+                    )}
+                  </div>
                   <p className="text-xs text-gray-500">
                     {u.email} · {u.role?.name}
                   </p>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-xs ${u.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                  {u.isActive ? 'Activo' : 'Inactivo'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${u.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                    {u.isActive ? 'Activo' : 'Inactivo'}
+                  </span>
+                  {!u.isOwner && (
+                    <button
+                      onClick={async () => {
+                        try {
+                          await apiPost(`/tenants/${id}/set-owner/${u.id}`);
+                          await fetchUsers();
+                          showToast('Propietario actualizado', 'success');
+                        } catch {
+                          showToast('Error al cambiar propietario');
+                        }
+                      }}
+                      className="rounded px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50"
+                      title="Designar como propietario"
+                    >
+                      <Crown size={13} />
+                    </button>
+                  )}
+                </div>
               </div>
             ))
           )}

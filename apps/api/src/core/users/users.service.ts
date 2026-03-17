@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -20,6 +21,7 @@ const USER_SELECT = {
   modulePermissions: true,
   isActive: true,
   isSuperAdmin: true,
+  isOwner: true,
   lastLoginAt: true,
   createdAt: true,
   role: { select: { id: true, name: true, slug: true } },
@@ -64,8 +66,11 @@ export class UsersService {
     });
   }
 
-  async update(id: string, dto: UpdateUserDto, tenantId: string) {
-    await this.findById(id, tenantId);
+  async update(id: string, dto: UpdateUserDto, tenantId: string, callerId: string, callerIsSuperAdmin: boolean) {
+    const target = await this.findById(id, tenantId);
+    if (target.isOwner && !callerIsSuperAdmin && target.id !== callerId) {
+      throw new ForbiddenException('No puedes editar al administrador general del tenant');
+    }
     const { password, modulePermissions, ...rest } = dto;
     const data: Record<string, unknown> = { ...rest };
     if (password) data.passwordHash = await bcrypt.hash(password, 10);
@@ -73,8 +78,14 @@ export class UsersService {
     return this.prisma.user.update({ where: { id }, data, select: USER_SELECT });
   }
 
-  async deactivate(id: string, tenantId: string) {
-    await this.findById(id, tenantId);
+  async deactivate(id: string, tenantId: string, callerId: string, callerIsSuperAdmin: boolean) {
+    const target = await this.findById(id, tenantId);
+    if (target.isOwner && !callerIsSuperAdmin) {
+      throw new ForbiddenException('No puedes desactivar al administrador general del tenant');
+    }
+    if (target.id === callerId) {
+      throw new ForbiddenException('No puedes desactivarte a ti mismo');
+    }
     return this.prisma.user.update({
       where: { id },
       data: { isActive: false },

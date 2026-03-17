@@ -40,6 +40,11 @@ export class TenantController {
     return this.tenantService.reactivate(id);
   }
 
+  @Post(':id/set-owner/:userId')
+  setOwner(@Param('id') id: string, @Param('userId') userId: string) {
+    return this.tenantService.setOwner(id, userId);
+  }
+
   @Delete(':id')
   delete(@Param('id') id: string) {
     return this.tenantService.delete(id);

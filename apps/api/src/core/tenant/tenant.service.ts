@@ -51,7 +51,7 @@ export class TenantService {
         data: { slug: 'bodeguero', name: 'Bodeguero', permissions: ['inventory.*', 'rfid.*'], tenantId: tenant.id, isSystem: false },
       });
 
-      // Create admin user if credentials were provided
+      // Create admin user if credentials were provided — automatically becomes the tenant owner
       if (adminEmail && adminPassword) {
         const passwordHash = await bcrypt.hash(adminPassword, 10);
         await tx.user.create({
@@ -64,6 +64,7 @@ export class TenantService {
             roleId: adminRole.id,
             isActive: true,
             isSuperAdmin: false,
+            isOwner: true,
           },
         });
       }
@@ -90,6 +91,19 @@ export class TenantService {
   async delete(id: string) {
     await this.findById(id);
     return this.prisma.tenant.delete({ where: { id } });
+  }
+
+  async setOwner(tenantId: string, userId: string) {
+    // Ensure user belongs to tenant
+    const user = await this.prisma.user.findFirst({ where: { id: userId, tenantId } });
+    if (!user) throw new NotFoundException('User not found in this tenant');
+
+    // Unset current owner(s), then set the new one
+    await this.prisma.$transaction([
+      this.prisma.user.updateMany({ where: { tenantId, isOwner: true }, data: { isOwner: false } }),
+      this.prisma.user.update({ where: { id: userId }, data: { isOwner: true } }),
+    ]);
+    return { message: 'Owner updated' };
   }
 
   async getAdminUser(tenantId: string) {

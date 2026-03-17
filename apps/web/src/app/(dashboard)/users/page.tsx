@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, type FormEvent } from 'react';
-import { Plus, X, UserX, Pencil, Eye, EyeOff } from 'lucide-react';
+import { Plus, X, UserX, Pencil, Eye, EyeOff, Crown } from 'lucide-react';
 import { apiGet, apiPost, apiPatch } from '@/lib/api-client';
 import { useAuth } from '@/providers/auth-provider';
 import { MODULE_CATALOG } from '@xenith/shared-types';
@@ -14,6 +14,7 @@ interface TenantUser {
   position: string | null;
   modulePermissions: Record<string, { view: boolean; edit: boolean }>;
   isActive: boolean;
+  isOwner: boolean;
   role: { id: string; name: string; slug: string };
   createdAt: string;
 }
@@ -110,7 +111,8 @@ function Field({
 }
 
 export default function UsersPage() {
-  const { user } = useAuth();
+  const { user: currentUser } = useAuth();
+  const canEditUsers = currentUser?.isOwner || currentUser?.isSuperAdmin || currentUser?.modulePermissions?.['users']?.edit;
   const [users, setUsers] = useState<TenantUser[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
@@ -128,8 +130,10 @@ export default function UsersPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const activeModuleSlugs = user?.modules ?? [];
+  const activeModuleSlugs = currentUser?.modules ?? [];
   const activeModules = MODULE_CATALOG.filter((m) => activeModuleSlugs.includes(m.slug));
+  // Roles available for tenant users — never expose the system super_admin role
+  const tenantRoles = roles.filter((r) => r.slug !== 'super_admin');
 
   useEffect(() => {
     Promise.all([
@@ -152,7 +156,7 @@ export default function UsersPage() {
     setFirstName('');
     setLastName('');
     setPosition('');
-    setRoleId(roles[0]?.id ?? '');
+    setRoleId(tenantRoles[0]?.id ?? roles[0]?.id ?? '');
     setPerms(initPerms(activeModuleSlugs));
     setError('');
     setPanelOpen(true);
@@ -167,12 +171,10 @@ export default function UsersPage() {
     setPosition(u.position ?? '');
     setRoleId(u.role.id);
     setPerms(
-      Object.fromEntries(
-        activeModuleSlugs.map((s) => [
-          s,
-          u.modulePermissions?.[s] ?? { view: true, edit: true },
-        ]),
-      ),
+      Object.fromEntries([
+        ...activeModuleSlugs.map((s) => [s, u.modulePermissions?.[s] ?? { view: true, edit: true }]),
+        ['users', u.modulePermissions?.['users'] ?? { view: false, edit: false }],
+      ]),
     );
     setError('');
     setPanelOpen(true);
@@ -238,13 +240,15 @@ export default function UsersPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-white">Usuarios</h1>
-        <button
-          onClick={openCreate}
-          className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
-        >
-          <Plus size={16} />
-          Agregar usuario
-        </button>
+        {canEditUsers && (
+          <button
+            onClick={openCreate}
+            className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+          >
+            <Plus size={16} />
+            Agregar usuario
+          </button>
+        )}
       </div>
 
       {loading ? (
@@ -271,10 +275,16 @@ export default function UsersPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
+                  {u.isOwner && <Crown size={14} className="text-amber-400" title="Administrador general" />}
                   <p className="text-sm font-semibold text-white">{displayName(u)}</p>
                   <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-300">
                     {u.role.name}
                   </span>
+                  {u.isOwner && (
+                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-400">
+                      Propietario
+                    </span>
+                  )}
                   {!u.isActive && (
                     <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-xs text-red-400">
                       Inactivo
@@ -308,14 +318,16 @@ export default function UsersPage() {
                 )}
               </div>
               <div className="flex flex-shrink-0 gap-1">
-                <button
-                  onClick={() => openEdit(u)}
-                  className="rounded-xl p-2 text-slate-400 hover:bg-white/5 hover:text-slate-200"
-                  title="Editar"
-                >
-                  <Pencil size={15} />
-                </button>
-                {u.isActive && u.id !== user?.sub && (
+                {canEditUsers && (!u.isOwner || currentUser?.isOwner || currentUser?.isSuperAdmin) && (
+                  <button
+                    onClick={() => openEdit(u)}
+                    className="rounded-xl p-2 text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                    title="Editar"
+                  >
+                    <Pencil size={15} />
+                  </button>
+                )}
+                {canEditUsers && u.isActive && u.id !== currentUser?.sub && (!u.isOwner || currentUser?.isSuperAdmin) && (
                   <button
                     onClick={() => handleDeactivate(u)}
                     className="rounded-xl p-2 text-slate-400 hover:bg-red-500/20 hover:text-red-400"
@@ -409,7 +421,7 @@ export default function UsersPage() {
                     Rol
                   </p>
                   <div className="space-y-1.5">
-                    {roles.map((r) => (
+                    {tenantRoles.map((r) => (
                       <label
                         key={r.id}
                         className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors ${
@@ -489,6 +501,59 @@ export default function UsersPage() {
                           </div>
                         </div>
                       ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* Users management access — only the owner can grant this */}
+                {currentUser?.isOwner && (
+                  <section className="space-y-3">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Gestión de usuarios
+                    </p>
+                    <div className="overflow-hidden rounded-xl border border-white/10">
+                      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-0 border-b border-white/10 bg-white/5 px-4 py-2">
+                        <span className="text-xs text-slate-500">Sección</span>
+                        <span className="w-14 text-center text-xs text-slate-500">Ver</span>
+                        <span className="w-14 text-center text-xs text-slate-500">Editar</span>
+                      </div>
+                      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-0 px-4 py-3">
+                        <span className="text-sm text-slate-300">Usuarios</span>
+                        <div className="flex w-14 justify-center">
+                          <button
+                            type="button"
+                            onClick={() => togglePerm('users', 'view')}
+                            className={`h-5 w-5 rounded-md border transition-colors ${
+                              perms['users']?.view
+                                ? 'border-indigo-500 bg-indigo-500 text-white'
+                                : 'border-white/20 bg-white/5 text-transparent'
+                            }`}
+                          >
+                            {perms['users']?.view && (
+                              <svg viewBox="0 0 12 12" fill="none" className="h-full w-full p-0.5">
+                                <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                        <div className="flex w-14 justify-center">
+                          <button
+                            type="button"
+                            onClick={() => togglePerm('users', 'edit')}
+                            className={`h-5 w-5 rounded-md border transition-colors ${
+                              perms['users']?.edit
+                                ? 'border-indigo-500 bg-indigo-500 text-white'
+                                : 'border-white/20 bg-white/5 text-transparent'
+                            }`}
+                          >
+                            {perms['users']?.edit && (
+                              <svg viewBox="0 0 12 12" fill="none" className="h-full w-full p-0.5">
+                                <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </section>
                 )}

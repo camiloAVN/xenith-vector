@@ -96,6 +96,7 @@ export class AuthService implements OnModuleInit {
       tenantId: user.tenantId,
       role: user.role.slug,
       isSuperAdmin: user.isSuperAdmin,
+      isOwner: user.isOwner,
       modules,
       modulePermissions: (user.modulePermissions as Record<string, { view: boolean; edit: boolean }>) ?? {},
     };
@@ -157,6 +158,7 @@ export class AuthService implements OnModuleInit {
       tenantId: user.tenantId,
       role: user.role.slug,
       isSuperAdmin: user.isSuperAdmin,
+      isOwner: user.isOwner,
       modules,
       modulePermissions: (user.modulePermissions as Record<string, { view: boolean; edit: boolean }>) ?? {},
     };

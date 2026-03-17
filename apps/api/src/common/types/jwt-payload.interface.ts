@@ -4,6 +4,7 @@ export interface JwtPayload {
   tenantId: string | null;
   role: string;
   isSuperAdmin: boolean;
+  isOwner: boolean;
   modules: string[];
   modulePermissions: Record<string, { view: boolean; edit: boolean }>;
 }

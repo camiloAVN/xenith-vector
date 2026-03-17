@@ -42,12 +42,17 @@ export class UsersController {
     @Param('id') id: string,
     @Body() dto: UpdateUserDto,
     @CurrentTenantId() tenantId: string,
+    @CurrentUser() caller: JwtPayload,
   ) {
-    return this.usersService.update(id, dto, tenantId);
+    return this.usersService.update(id, dto, tenantId, caller.sub, caller.isSuperAdmin);
   }
 
   @Post(':id/deactivate')
-  deactivate(@Param('id') id: string, @CurrentTenantId() tenantId: string) {
-    return this.usersService.deactivate(id, tenantId);
+  deactivate(
+    @Param('id') id: string,
+    @CurrentTenantId() tenantId: string,
+    @CurrentUser() caller: JwtPayload,
+  ) {
+    return this.usersService.deactivate(id, tenantId, caller.sub, caller.isSuperAdmin);
   }
 }
