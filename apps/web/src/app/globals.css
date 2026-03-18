@@ -114,6 +114,46 @@ body {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   LIGHT THEME BADGE TEXT COLORS
+   Light -300 / -400 shades are near-white and invisible on light backgrounds.
+   Override each color family with its dark -700 / -800 equivalent so every
+   badge, pill and status chip across all modules is readable automatically.
+   Also inverts slate-600 / 700 so the default Badge variant (bg-slate-700
+   text-slate-200) becomes light-bg + dark-text instead of dark-bg + dark-text.
+   ───────────────────────────────────────────────────────────────────────────── */
+[data-theme="arctic"],
+[data-theme="cloud"] {
+  --color-green-300:   #166534; /* green-800   */
+  --color-green-400:   #15803d; /* green-700   */
+  --color-emerald-300: #065f46; /* emerald-800 */
+  --color-emerald-400: #047857; /* emerald-700 */
+  --color-red-300:     #991b1b; /* red-800     */
+  --color-red-400:     #b91c1c; /* red-700     */
+  --color-amber-300:   #92400e; /* amber-800   */
+  --color-amber-400:   #b45309; /* amber-700   */
+  --color-yellow-300:  #854d0e; /* yellow-800  */
+  --color-yellow-400:  #a16207; /* yellow-700  */
+  --color-blue-300:    #1e40af; /* blue-800    */
+  --color-blue-400:    #1d4ed8; /* blue-700    */
+  --color-sky-300:     #075985; /* sky-800     */
+  --color-sky-400:     #0369a1; /* sky-700     */
+  --color-pink-300:    #9d174d; /* pink-800    */
+  --color-pink-400:    #be185d; /* pink-700    */
+  --color-purple-300:  #6b21a8; /* purple-800  */
+  --color-purple-400:  #7e22ce; /* purple-700  */
+  --color-violet-300:  #5b21b6; /* violet-800  */
+  --color-violet-400:  #6d28d9; /* violet-700  */
+  --color-teal-300:    #115e59; /* teal-800    */
+  --color-teal-400:    #0f766e; /* teal-700    */
+  --color-orange-300:  #9a3412; /* orange-800  */
+  --color-orange-400:  #c2410c; /* orange-700  */
+  /* Slate mid-range: invert so default Badge (bg-slate-700 text-slate-200)
+     renders as light-bg + dark-text on light themes                        */
+  --color-slate-600:   #e2e8f0;
+  --color-slate-700:   #f1f5f9;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    SCROLLBAR — themed, minimal & modern
    Webkit (Chrome / Edge / Safari) + Firefox
    ───────────────────────────────────────────────────────────────────────────── */
