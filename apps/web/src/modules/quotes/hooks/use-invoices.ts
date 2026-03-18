@@ -37,6 +37,7 @@ export function useCreateInvoiceFromQuote() {
   return useApiMutation<Invoice, string>(
     (quoteId) => apiPost<Invoice>(`/invoices/from-quote/${quoteId}`),
     [['invoices'], ['quotes']],
+    { success: 'Factura generada' },
   );
 }
 
@@ -44,6 +45,7 @@ export function useRecordPayment(invoiceId: string) {
   return useApiMutation<Invoice, object>(
     (data) => apiPost<Invoice>(`/invoices/${invoiceId}/payment`, data),
     [['invoices', invoiceId], ['invoices']],
+    { success: 'Pago registrado' },
   );
 }
 
@@ -51,5 +53,6 @@ export function useCancelInvoice() {
   return useApiMutation<Invoice, string>(
     (id) => apiPost<Invoice>(`/invoices/${id}/cancel`),
     [['invoices']],
+    { success: 'Factura cancelada' },
   );
 }

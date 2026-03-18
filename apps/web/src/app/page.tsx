@@ -31,6 +31,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { isAuthenticated } from '@/lib/auth';
+import { useToast } from '@/providers/toast-provider';
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 
@@ -534,11 +535,14 @@ function ServicesSection() {
 function ContactSection() {
   const [form, setForm] = useState({ name: '', email: '', company: '', message: '' });
   const [sent, setSent] = useState(false);
+  const { toast } = useToast();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Placeholder: show success state
     setSent(true);
+    toast.success('¡Mensaje enviado!', {
+      description: 'Nos pondremos en contacto contigo en menos de 24 horas.',
+    });
   };
 
   return (

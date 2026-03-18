@@ -23,12 +23,15 @@ export function useCompany(id: string) {
 }
 
 export function useCreateCompany(filters: CompaniesFilter = {}) {
-  return usePost<Company, Partial<Company>>('/companies', [['companies', filters]]);
+  return usePost<Company, Partial<Company>>('/companies', [['companies', filters]], {
+    success: 'Empresa creada',
+  });
 }
 
 export function useUpdateCompany(filters: CompaniesFilter = {}) {
   return usePatch<Company, Partial<Company>>(
     (vars) => `/companies/${vars.id}`,
     [['companies', filters]],
+    { success: 'Empresa actualizada' },
   );
 }

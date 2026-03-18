@@ -31,13 +31,16 @@ export function useContact(id: string) {
 }
 
 export function useCreateContact(filters: ContactsFilter = {}) {
-  return usePost<Contact, Partial<Contact>>('/contacts', [['contacts', filters]]);
+  return usePost<Contact, Partial<Contact>>('/contacts', [['contacts', filters]], {
+    success: 'Contacto creado',
+  });
 }
 
 export function useUpdateContact(filters: ContactsFilter = {}) {
   return usePatch<Contact, Partial<Contact>>(
     (vars) => `/contacts/${vars.id}`,
     [['contacts', filters]],
+    { success: 'Contacto actualizado' },
   );
 }
 
@@ -45,5 +48,6 @@ export function useDeactivateContact(id: string, filters: ContactsFilter = {}) {
   return useApiMutation<Contact, void>(
     () => apiPost(`/contacts/${id}/deactivate`, {}),
     [['contacts', filters], ['contacts', id]],
+    { success: 'Contacto desactivado' },
   );
 }

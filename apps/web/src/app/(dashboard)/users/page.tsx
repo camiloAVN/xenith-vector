@@ -4,6 +4,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { Plus, X, UserX, Pencil, Eye, EyeOff, Crown } from 'lucide-react';
 import { apiGet, apiPost, apiPatch } from '@/lib/api-client';
 import { useAuth } from '@/providers/auth-provider';
+import { useToast } from '@/providers/toast-provider';
 import { MODULE_CATALOG } from '@xenith/shared-types';
 
 interface TenantUser {
@@ -112,6 +113,7 @@ function Field({
 
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
+  const { toast } = useToast();
   const canEditUsers = currentUser?.isOwner || currentUser?.isSuperAdmin || currentUser?.modulePermissions?.['users']?.edit;
   const [users, setUsers] = useState<TenantUser[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -205,13 +207,18 @@ export default function UsersPage() {
       if (editing) {
         const updated = await apiPatch<TenantUser>(`/users/${editing.id}`, body);
         setUsers((prev) => prev.map((u) => (u.id === editing.id ? updated : u)));
+        toast.success('Usuario actualizado', { description: `${email} fue guardado correctamente.` });
       } else {
         body.password = password;
         const created = await apiPost<TenantUser>('/users', body);
         setUsers((prev) => [...prev, created]);
+        toast.success('Usuario creado', { description: `${email} fue agregado al equipo.` });
       }
       setPanelOpen(false);
     } catch (err) {
+      toast.error('Error al guardar', {
+        description: err instanceof Error ? err.message : 'Inténtalo de nuevo.',
+      });
       setError(err instanceof Error ? err.message : 'Error al guardar');
     } finally {
       setSaving(false);
@@ -223,8 +230,9 @@ export default function UsersPage() {
     try {
       const updated = await apiPost<TenantUser>(`/users/${u.id}/deactivate`, {});
       setUsers((prev) => prev.map((x) => (x.id === u.id ? updated : x)));
+      toast.warning('Usuario desactivado', { description: `${u.email} ya no puede iniciar sesión.` });
     } catch {
-      alert('Error al desactivar el usuario');
+      toast.error('Error al desactivar el usuario');
     }
   }
 

@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, apiPatch } from '@/lib/api-client';
+import { useToast } from '@/providers/toast-provider';
 import type { Task, TaskStats } from '@xenith/shared-types';
 
 export function useTask(id: string) {
@@ -28,23 +29,29 @@ export function useTaskStats() {
 
 export function useCreateTask() {
   const qc = useQueryClient();
+  const { toast } = useToast();
   return useMutation<Task, Error, any>({
     mutationFn: (data: any) => apiPost('/tasks', data) as Promise<Task>,
     onSuccess: (task) => {
       qc.invalidateQueries({ queryKey: ['board', task.boardId] });
       qc.invalidateQueries({ queryKey: ['tasks-my'] });
+      toast.success('Tarea creada');
     },
+    onError: (err) => toast.error('Error al crear tarea', { description: err.message }),
   });
 }
 
 export function useUpdateTask(id: string) {
   const qc = useQueryClient();
+  const { toast } = useToast();
   return useMutation<Task, Error, any>({
     mutationFn: (data: any) => apiPatch(`/tasks/${id}`, data) as Promise<Task>,
     onSuccess: (task) => {
       qc.invalidateQueries({ queryKey: ['task', id] });
       qc.invalidateQueries({ queryKey: ['board', task.boardId] });
+      toast.success('Tarea actualizada');
     },
+    onError: (err) => toast.error('Error al actualizar tarea', { description: err.message }),
   });
 }
 

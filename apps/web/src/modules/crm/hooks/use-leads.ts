@@ -36,13 +36,16 @@ export function useLead(id: string) {
 }
 
 export function useCreateLead(filters: LeadsFilter = {}) {
-  return usePost<Lead, Partial<Lead>>('/leads', [['leads', filters], ['leads', 'kanban'], ['leads', 'stats']]);
+  return usePost<Lead, Partial<Lead>>('/leads', [['leads', filters], ['leads', 'kanban'], ['leads', 'stats']], {
+    success: 'Lead creado',
+  });
 }
 
 export function useUpdateLead(filters: LeadsFilter = {}) {
   return usePatch<Lead, Partial<Lead>>(
     (vars) => `/leads/${vars.id}`,
     [['leads', filters], ['leads', 'kanban']],
+    { success: 'Lead actualizado' },
   );
 }
 
@@ -50,5 +53,6 @@ export function useUpdateLeadStage(id: string) {
   return useApiMutation<Lead, { stage: string; lostReason?: string }>(
     (vars) => apiPatch(`/leads/${id}/stage`, vars),
     [['leads', 'kanban'], ['leads', id], ['leads', 'stats']],
+    { success: 'Etapa actualizada' },
   );
 }

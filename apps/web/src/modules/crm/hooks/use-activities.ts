@@ -27,12 +27,13 @@ export function useCreateActivity(invalidateFilters: ActivitiesFilter = {}) {
   return usePost<Activity, Partial<Activity>>('/activities', [
     ['activities', invalidateFilters],
     ['activities', 'recent'],
-  ]);
+  ], { success: 'Actividad registrada' });
 }
 
 export function useCompleteActivity(id: string, invalidateFilters: ActivitiesFilter = {}) {
   return useApiMutation<Activity, void>(
     () => apiPost(`/activities/${id}/complete`, {}),
     [['activities', invalidateFilters], ['activities', 'recent']],
+    { success: 'Actividad completada' },
   );
 }

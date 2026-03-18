@@ -38,13 +38,16 @@ export function useSearchBySerial(serial: string) {
 }
 
 export function useCreateStockItem(filters: StockFilter = {}) {
-  return usePost<StockItem, Partial<StockItem>>('/stock-items', [['stock-items', filters], ['products', 'stats']]);
+  return usePost<StockItem, Partial<StockItem>>('/stock-items', [['stock-items', filters], ['products', 'stats']], {
+    success: 'Ítem de stock creado',
+  });
 }
 
 export function useBulkCreateStockItems(filters: StockFilter = {}) {
   return useApiMutation<StockItem[], { productId: string; quantity: number; locationId?: string }>(
     (data) => apiPost('/stock-items/bulk', data),
     [['stock-items', filters], ['products', 'stats']],
+    { success: 'Ítems creados en lote' },
   );
 }
 
@@ -52,6 +55,7 @@ export function useCheckOut(filters: StockFilter = {}) {
   return useApiMutation<StockItem[], { itemIds: string[]; eventReference?: string; notes?: string }>(
     (data) => apiPost('/stock-items/check-out', data),
     [['stock-items', filters], ['products', 'stats'], ['movements']],
+    { success: 'Check-out registrado' },
   );
 }
 
@@ -59,6 +63,7 @@ export function useCheckIn(filters: StockFilter = {}) {
   return useApiMutation<StockItem[], { itemIds: string[]; notes?: string; toLocationId?: string }>(
     (data) => apiPost('/stock-items/check-in', data),
     [['stock-items', filters], ['products', 'stats'], ['movements']],
+    { success: 'Check-in registrado' },
   );
 }
 

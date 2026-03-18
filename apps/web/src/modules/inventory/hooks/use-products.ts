@@ -35,12 +35,15 @@ export function useProductStats() {
 }
 
 export function useCreateProduct(filters: ProductsFilter = {}) {
-  return usePost<Product, Partial<Product>>('/products', [['products', filters], ['products', 'stats']]);
+  return usePost<Product, Partial<Product>>('/products', [['products', filters], ['products', 'stats']], {
+    success: 'Producto creado',
+  });
 }
 
 export function useUpdateProduct(filters: ProductsFilter = {}) {
   return usePatch<Product, Partial<Product>>(
     (vars) => `/products/${vars.id}`,
     [['products', filters], ['products', 'stats']],
+    { success: 'Producto actualizado' },
   );
 }

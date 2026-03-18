@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import { apiGet, apiPost } from '@/lib/api-client';
+import { useToast } from '@/providers/toast-provider';
 import type { Tenant } from '@xenith/shared-types';
 
 const STATUS_BADGE: Record<string, string> = {
@@ -37,13 +38,13 @@ const EMPTY_FORM: CreateTenantForm = {
 };
 
 export default function TenantsPage() {
+  const { toast } = useToast();
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState<CreateTenantForm>(EMPTY_FORM);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
 
   async function fetchTenants() {
     try {
@@ -59,7 +60,6 @@ export default function TenantsPage() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
-    setError('');
     try {
       await apiPost('/tenants', {
         name: form.name,
@@ -73,22 +73,33 @@ export default function TenantsPage() {
       });
       setShowModal(false);
       setForm(EMPTY_FORM);
+      toast.success('Tenant creado', { description: form.name });
       await fetchTenants();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al crear tenant');
+      toast.error('Error al crear tenant', { description: err instanceof Error ? err.message : undefined });
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleSuspend(id: string) {
-    await apiPost(`/api/tenants/${id}/suspend`);
-    await fetchTenants();
+    try {
+      await apiPost(`/tenants/${id}/suspend`);
+      toast.success('Tenant suspendido');
+      await fetchTenants();
+    } catch (err) {
+      toast.error('Error al suspender', { description: err instanceof Error ? err.message : undefined });
+    }
   }
 
   async function handleReactivate(id: string) {
-    await apiPost(`/api/tenants/${id}/reactivate`);
-    await fetchTenants();
+    try {
+      await apiPost(`/tenants/${id}/reactivate`);
+      toast.success('Tenant reactivado');
+      await fetchTenants();
+    } catch (err) {
+      toast.error('Error al reactivar', { description: err instanceof Error ? err.message : undefined });
+    }
   }
 
   return (
@@ -170,9 +181,7 @@ export default function TenantsPage() {
             <div className="border-b border-gray-200 px-6 py-4">
               <h2 className="text-lg font-semibold text-gray-900">Crear Tenant</h2>
             </div>
-            {error && (
-              <div className="mx-6 mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
-            )}
+
             <form onSubmit={handleCreate}>
               <div className="max-h-[70vh] overflow-y-auto px-6 py-4 space-y-4">
 
@@ -279,7 +288,7 @@ export default function TenantsPage() {
               <div className="flex justify-end gap-3 border-t border-gray-200 px-6 py-4">
                 <button
                   type="button"
-                  onClick={() => { setShowModal(false); setForm(EMPTY_FORM); setError(''); setShowPassword(false); }}
+                  onClick={() => { setShowModal(false); setForm(EMPTY_FORM); setShowPassword(false); }}
                   className="rounded-md px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
                 >
                   Cancelar

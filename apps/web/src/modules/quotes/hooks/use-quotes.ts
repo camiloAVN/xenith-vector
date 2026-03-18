@@ -32,13 +32,14 @@ export function useQuoteStats() {
 }
 
 export function useCreateQuote() {
-  return usePost<Quote, object>('/quotes', [['quotes']]);
+  return usePost<Quote, object>('/quotes', [['quotes']], { success: 'Cotización creada' });
 }
 
 export function useUpdateQuote(id: string) {
   return useApiMutation<Quote, object>(
     (data) => apiPost(`/quotes/${id}`, data).then(() => apiGet<Quote>(`/quotes/${id}`)),
     [['quotes', id], ['quotes']],
+    { success: 'Cotización actualizada' },
   );
 }
 
@@ -46,6 +47,7 @@ export function usePatchQuote(id: string) {
   return useApiMutation<Quote, object>(
     (data) => apiPatch<Quote>(`/quotes/${id}`, data),
     [['quotes', id], ['quotes']],
+    { success: 'Cotización actualizada' },
   );
 }
 
@@ -53,6 +55,7 @@ export function useSendQuote() {
   return useApiMutation<Quote, string>(
     (id) => apiPost<Quote>(`/quotes/${id}/send`),
     [['quotes']],
+    { success: 'Cotización enviada' },
   );
 }
 
@@ -60,6 +63,7 @@ export function useAcceptQuote() {
   return useApiMutation<Quote, string>(
     (id) => apiPost<Quote>(`/quotes/${id}/accept`),
     [['quotes']],
+    { success: 'Cotización aceptada' },
   );
 }
 
@@ -67,6 +71,7 @@ export function useRejectQuote() {
   return useApiMutation<Quote, { id: string; reason?: string }>(
     ({ id, reason }) => apiPost<Quote>(`/quotes/${id}/reject`, { reason }),
     [['quotes']],
+    { success: 'Cotización rechazada' },
   );
 }
 
@@ -74,6 +79,7 @@ export function useDuplicateQuote() {
   return useApiMutation<Quote, string>(
     (id) => apiPost<Quote>(`/quotes/${id}/duplicate`),
     [['quotes']],
+    { success: 'Cotización duplicada' },
   );
 }
 

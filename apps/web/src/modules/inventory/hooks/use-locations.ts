@@ -17,5 +17,7 @@ export function useLocation(id: string) {
 }
 
 export function useCreateLocation() {
-  return usePost<Location, Partial<Location>>('/locations', [['locations']]);
+  return usePost<Location, Partial<Location>>('/locations', [['locations']], {
+    success: 'Ubicación creada',
+  });
 }

@@ -173,3 +173,50 @@ body {
   --scroll-thumb: rgba(99, 102, 241, 0.35);
   --scroll-thumb-hover: rgba(99, 102, 241, 0.65);
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   TOAST ANIMATIONS
+   ───────────────────────────────────────────────────────────────────────────── */
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(100% + 1.5rem));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toast-slide-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+    max-height: 120px;
+    margin-bottom: 0;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(100% + 1.5rem));
+    max-height: 0;
+    margin-bottom: -0.625rem; /* compensate for gap */
+  }
+}
+
+@keyframes toast-progress {
+  from { width: 100%; }
+  to   { width: 0%; }
+}
+
+.toast-enter {
+  animation: toast-slide-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.toast-exit {
+  animation: toast-slide-out 0.32s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.toast-progress {
+  animation: toast-progress linear forwards;
+}

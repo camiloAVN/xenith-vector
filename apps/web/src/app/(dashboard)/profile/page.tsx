@@ -4,6 +4,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { Eye, EyeOff, User, Mail, Shield, Layers, KeyRound } from 'lucide-react';
 import { apiGet, apiPatch } from '@/lib/api-client';
 import { useAuth } from '@/providers/auth-provider';
+import { useToast } from '@/providers/toast-provider';
 
 interface UserProfile {
   id: string;
@@ -69,6 +70,7 @@ function PasswordField({
 
 export default function ProfilePage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -78,8 +80,6 @@ export default function ProfilePage() {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [passwordError, setPasswordError] = useState('');
-  const [passwordSuccess, setPasswordSuccess] = useState('');
   const [saving, setSaving] = useState(false);
 
   const showPlan = user?.role === 'admin' || user?.isSuperAdmin;
@@ -93,29 +93,33 @@ export default function ProfilePage() {
 
   async function handlePasswordChange(e: FormEvent) {
     e.preventDefault();
-    setPasswordError('');
-    setPasswordSuccess('');
 
     if (newPassword !== confirmPassword) {
-      setPasswordError('Las contraseñas nuevas no coinciden');
+      toast.error('Las contraseñas no coinciden', {
+        description: 'La nueva contraseña y su confirmación deben ser iguales.',
+      });
       return;
     }
     if (newPassword.length < 8) {
-      setPasswordError('La contraseña debe tener al menos 8 caracteres');
+      toast.warning('Contraseña muy corta', {
+        description: 'Debe tener al menos 8 caracteres.',
+      });
       return;
     }
 
     setSaving(true);
     try {
       await apiPatch('/users/me/password', { currentPassword, newPassword });
-      setPasswordSuccess('Contraseña actualizada correctamente');
+      toast.success('Contraseña actualizada', {
+        description: 'Tu contraseña fue cambiada correctamente.',
+      });
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setPasswordError(
-        err instanceof Error ? err.message : 'Error al cambiar la contraseña',
-      );
+      toast.error('Error al cambiar la contraseña', {
+        description: err instanceof Error ? err.message : 'Inténtalo de nuevo.',
+      });
     } finally {
       setSaving(false);
     }
@@ -231,17 +235,6 @@ export default function ProfilePage() {
               show={showConfirm}
               onToggle={() => setShowConfirm((v) => !v)}
             />
-
-            {passwordError && (
-              <div className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                {passwordError}
-              </div>
-            )}
-            {passwordSuccess && (
-              <div className="rounded-xl bg-green-500/10 px-4 py-3 text-sm text-green-400">
-                {passwordSuccess}
-              </div>
-            )}
 
             <button
               type="submit"

@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, AlertTriangle, Pencil, Trash2, X, Check, Crown } from 'lucide-react';
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/lib/api-client';
+import { useToast } from '@/providers/toast-provider';
 import { MODULE_CATALOG, type Tenant, type TenantModuleInfo } from '@xenith/shared-types';
 import { canActivateModule } from '@/lib/module-loader';
 
@@ -81,6 +82,7 @@ function Field({
 export default function TenantDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { toast } = useToast();
   const [tab, setTab] = useState<Tab>('info');
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
@@ -90,8 +92,6 @@ export default function TenantDetailPage() {
   const [usage, setUsage] = useState<Record<string, number> | null>(null);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState<string | null>(null);
-  const [toastMsg, setToastMsg] = useState('');
-  const [toastType, setToastType] = useState<'error' | 'success'>('error');
 
   // Tenant edit state
   const [editingTenant, setEditingTenant] = useState(false);
@@ -106,12 +106,6 @@ export default function TenantDetailPage() {
   // Delete state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
-  function showToast(msg: string, type: 'error' | 'success' = 'error') {
-    setToastMsg(msg);
-    setToastType(type);
-    setTimeout(() => setToastMsg(''), 3500);
-  }
 
   async function fetchData() {
     const [t, m, a] = await Promise.all([
@@ -155,8 +149,9 @@ export default function TenantDetailPage() {
     try {
       await apiPost(`/tenants/${id}/modules/${slug}/${isActive ? 'deactivate' : 'activate'}`);
       await fetchData();
+      toast.success(isActive ? 'Módulo desactivado' : 'Módulo activado');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error');
+      toast.error('Error al cambiar módulo', { description: err instanceof Error ? err.message : undefined });
     } finally {
       setToggling(null);
     }
@@ -173,9 +168,9 @@ export default function TenantDetailPage() {
       });
       setTenant(updated);
       setEditingTenant(false);
-      showToast('Tenant actualizado', 'success');
+      toast.success('Tenant actualizado');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error al guardar');
+      toast.error('Error al guardar', { description: err instanceof Error ? err.message : undefined });
     } finally {
       setSavingTenant(false);
     }
@@ -188,9 +183,9 @@ export default function TenantDetailPage() {
       const updated = await apiPatch<AdminUser>(`/tenants/${id}/admin-user/${adminUser.id}`, adminForm);
       setAdminUser(updated);
       setEditingAdmin(false);
-      showToast('Usuario actualizado', 'success');
+      toast.success('Usuario actualizado');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error al guardar');
+      toast.error('Error al guardar', { description: err instanceof Error ? err.message : undefined });
     } finally {
       setSavingAdmin(false);
     }
@@ -202,7 +197,7 @@ export default function TenantDetailPage() {
       await apiDelete(`/tenants/${id}`);
       router.push('/admin/tenants');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error al eliminar');
+      toast.error('Error al eliminar', { description: err instanceof Error ? err.message : undefined });
       setDeleting(false);
       setShowDeleteConfirm(false);
     }
@@ -241,12 +236,6 @@ export default function TenantDetailPage() {
           Eliminar
         </button>
       </div>
-
-      {toastMsg && (
-        <div className={`mb-4 rounded-md px-4 py-3 text-sm ${toastType === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-          {toastMsg}
-        </div>
-      )}
 
       <div className="mb-6 flex gap-1 border-b border-gray-200">
         {tabs.map((t) => (
@@ -484,9 +473,9 @@ export default function TenantDetailPage() {
                         try {
                           await apiPost(`/tenants/${id}/set-owner/${u.id}`);
                           await fetchUsers();
-                          showToast('Propietario actualizado', 'success');
+                          toast.success('Propietario actualizado');
                         } catch {
-                          showToast('Error al cambiar propietario');
+                          toast.error('Error al cambiar propietario');
                         }
                       }}
                       className="rounded px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-50"

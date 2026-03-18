@@ -6,5 +6,7 @@ export function useCategories() {
 }
 
 export function useCreateCategory() {
-  return usePost<Category, Partial<Category>>('/categories', [['categories']]);
+  return usePost<Category, Partial<Category>>('/categories', [['categories']], {
+    success: 'Categoría creada',
+  });
 }

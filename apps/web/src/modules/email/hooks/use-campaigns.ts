@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, apiPatch } from '@/lib/api-client';
+import { useToast } from '@/providers/toast-provider';
 import type { EmailCampaign } from '@xenith/shared-types';
 
 export function useCampaigns(filters?: { status?: string }) {
@@ -31,32 +32,52 @@ export function useCampaignStats(id: string) {
 
 export function useCreateCampaign() {
   const qc = useQueryClient();
+  const { toast } = useToast();
   return useMutation({
     mutationFn: (data: any) => apiPost('/email/campaigns', data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['email-campaigns'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['email-campaigns'] });
+      toast.success('Campaña creada');
+    },
+    onError: (err: Error) => toast.error('Error al crear campaña', { description: err.message }),
   });
 }
 
 export function useUpdateCampaign(id: string) {
   const qc = useQueryClient();
+  const { toast } = useToast();
   return useMutation({
     mutationFn: (data: any) => apiPatch(`/email/campaigns/${id}`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['email-campaign', id] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['email-campaign', id] });
+      toast.success('Campaña actualizada');
+    },
+    onError: (err: Error) => toast.error('Error al actualizar campaña', { description: err.message }),
   });
 }
 
 export function useSendCampaign() {
   const qc = useQueryClient();
+  const { toast } = useToast();
   return useMutation({
     mutationFn: (id: string) => apiPost(`/email/campaigns/${id}/send`, {}),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['email-campaigns'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['email-campaigns'] });
+      toast.success('Campaña enviada');
+    },
+    onError: (err: Error) => toast.error('Error al enviar campaña', { description: err.message }),
   });
 }
 
 export function useCancelCampaign() {
   const qc = useQueryClient();
+  const { toast } = useToast();
   return useMutation({
     mutationFn: (id: string) => apiPost(`/email/campaigns/${id}/cancel`, {}),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['email-campaigns'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['email-campaigns'] });
+      toast.success('Campaña cancelada');
+    },
+    onError: (err: Error) => toast.error('Error al cancelar campaña', { description: err.message }),
   });
 }
