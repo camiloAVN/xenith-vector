@@ -76,14 +76,8 @@ function Navbar() {
     >
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-6 py-4 lg:px-8">
         {/* Logo */}
-        <button onClick={() => scrollTo('inicio')} className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#6366f1]">
-            <Layers size={18} className="text-white" />
-          </div>
-          <div className="leading-none">
-            <span className="text-lg font-black tracking-tight text-[#0f172a]">Xenith</span>
-            <span className="text-lg font-light tracking-tight text-[#6366f1]"> Vector</span>
-          </div>
+        <button onClick={() => scrollTo('inicio')} className="flex items-center">
+          <img src="/logo_xenith_vector.png" alt="Xenith Vector" className="h-18 w-auto object-contain" />
         </button>
 
         {/* Desktop nav */}
@@ -724,14 +718,8 @@ function Footer() {
         <div className="grid gap-10 lg:grid-cols-4">
           {/* Brand */}
           <div className="lg:col-span-1">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#6366f1]">
-                <Layers size={18} className="text-white" />
-              </div>
-              <div className="leading-none">
-                <span className="text-lg font-black tracking-tight text-white">Xenith</span>
-                <span className="text-lg font-light tracking-tight text-[#818cf8]"> Vector</span>
-              </div>
+            <div className="flex items-center">
+              <img src="/logo_xenith_vector.png" alt="Xenith Vector" className="h-18 w-auto object-contain brightness-0 invert" />
             </div>
             <p className="mt-4 text-sm leading-relaxed text-[#64748b]">
               La plataforma todo en uno para gestionar tu empresa con tecnología

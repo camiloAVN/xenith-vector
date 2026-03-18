@@ -221,11 +221,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const sidebarContent = (
     <aside className="flex h-full w-64 flex-shrink-0 flex-col border-r border-white/10 bg-slate-900">
       <div className="flex h-16 items-center border-b border-white/10 px-4">
-        <div>
-          <p className="text-base font-bold text-white">Xenith Vector</p>
-          <p className="text-xs text-slate-400">
-            {user?.isSuperAdmin ? 'Super Admin' : 'Portal'}
-          </p>
+        <div className="flex flex-col gap-0.5">
+          <img src="/logo_xenith_vector.png" alt="Xenith Vector" className="h-12 w-auto object-contain brightness-0 invert" />
         </div>
       </div>
 
