@@ -78,7 +78,7 @@ function Navbar() {
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-6 py-4 lg:px-8">
         {/* Logo */}
         <button onClick={() => scrollTo('inicio')} className="flex items-center">
-          <img src="/logo_xenith_vector.png" alt="Xenith Vector" className="h-18 w-auto object-contain" />
+          <img src="/logo_xenith_vector.png" alt="Xenith Vector" className="h-18 w-auto object-contain brightness-0" />
         </button>
 
         {/* Desktop nav */}
