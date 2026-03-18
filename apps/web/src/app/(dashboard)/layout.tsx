@@ -29,6 +29,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/providers/auth-provider';
+import { useTheme } from '@/providers/theme-provider';
 import { getActiveModules, canViewModule } from '@/lib/module-loader';
 import { NotificationsBell } from '@/components/notifications-bell';
 
@@ -204,7 +205,9 @@ function ReportsNavGroup({
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
+  const { themeConfig } = useTheme();
   const pathname = usePathname();
+  const isLightTheme = themeConfig.type === 'light';
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const modulePerms = user?.modulePermissions ?? {};
@@ -222,7 +225,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <aside className="flex h-full w-64 flex-shrink-0 flex-col border-r border-white/10 bg-slate-900">
       <div className="flex h-16 items-center border-b border-white/10 px-4">
         <div className="flex flex-col gap-0.5">
-          <img src="/logo_xenith_vector.png" alt="Xenith Vector" className="h-12 w-auto object-contain brightness-0 invert" />
+          <img
+            src="/logo_xenith_vector.png"
+            alt="Xenith Vector"
+            className={`h-12 w-auto object-contain brightness-0 ${isLightTheme ? '' : 'invert'}`}
+          />
         </div>
       </div>
 

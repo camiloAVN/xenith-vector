@@ -25,7 +25,9 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get('access-token')?.value;
   const authenticated = token ? isTokenValid(token) : false;
 
-  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
+  const isPublic = PUBLIC_PATHS.some((p) =>
+    p === '/' ? pathname === '/' : pathname.startsWith(p),
+  );
 
   // Authenticated user hitting a public route → redirect away
   if (isPublic && authenticated) {
