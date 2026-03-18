@@ -124,6 +124,7 @@ export class AuthService implements OnModuleInit {
         lastName: user.lastName,
         isSuperAdmin: user.isSuperAdmin,
         role: user.role.slug,
+        theme: user.theme,
       },
     };
   }

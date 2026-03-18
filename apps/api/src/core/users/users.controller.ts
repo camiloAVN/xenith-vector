@@ -22,6 +22,11 @@ export class UsersController {
     return this.usersService.changePassword(user.sub, dto);
   }
 
+  @Patch('me/theme')
+  updateTheme(@CurrentUser() user: JwtPayload, @Body() body: { theme: string }) {
+    return this.usersService.updateTheme(user.sub, body.theme);
+  }
+
   @Get()
   findAll(@CurrentTenantId() tenantId: string) {
     return this.usersService.findAllByTenant(tenantId);

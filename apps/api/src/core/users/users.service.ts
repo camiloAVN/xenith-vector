@@ -18,6 +18,7 @@ const USER_SELECT = {
   lastName: true,
   avatarUrl: true,
   position: true,
+  theme: true,
   modulePermissions: true,
   isActive: true,
   isSuperAdmin: true,
@@ -102,12 +103,22 @@ export class UsersService {
         lastName: true,
         email: true,
         avatarUrl: true,
+        theme: true,
         role: { select: { name: true, slug: true } },
         tenant: { select: { plan: true } },
       },
     });
     if (!user) throw new NotFoundException('User not found');
     return user;
+  }
+
+  async updateTheme(userId: string, theme: string) {
+    const valid = ['cyber-blue', 'obsidian', 'arctic', 'cloud'];
+    if (!valid.includes(theme)) {
+      throw new Error('Invalid theme');
+    }
+    await this.prisma.user.update({ where: { id: userId }, data: { theme } });
+    return { theme };
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {

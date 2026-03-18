@@ -64,6 +64,12 @@ body {
   --color-slate-200: #334155;
   --color-slate-300: #1e293b;
 
+  /* Grey text: darken so it reads clearly on light backgrounds
+     slate-400 (#94a3b8 default) → #475569  secondary labels, icons
+     slate-500 (#64748b default) → #334155  role text, breadcrumbs       */
+  --color-slate-400: #475569;
+  --color-slate-500: #334155;
+
   /* Swap white → dark (text-white, bg-white/5, border-white/10 all become dark) */
   --color-white: #0f172a;
 
@@ -87,6 +93,12 @@ body {
   /* Swap near-white tones to near-black */
   --color-slate-200: #334155;
   --color-slate-300: #1e293b;
+
+  /* Grey text: darken so it reads clearly on light backgrounds
+     slate-400 (#94a3b8 default) → #475569  secondary labels, icons
+     slate-500 (#64748b default) → #334155  role text, breadcrumbs       */
+  --color-slate-400: #475569;
+  --color-slate-500: #334155;
 
   /* Swap white → dark */
   --color-white: #1e293b;

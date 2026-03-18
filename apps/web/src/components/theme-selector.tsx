@@ -2,6 +2,7 @@
 
 import { Check, Moon, Sun } from 'lucide-react';
 import { THEMES, useTheme, type ThemeId } from '@/providers/theme-provider';
+import { apiPatch } from '@/lib/api-client';
 
 function ThemeCard({ config, selected, onSelect }: {
   config: typeof THEMES[number];
@@ -81,6 +82,11 @@ export function ThemeSelector() {
   const darkThemes = THEMES.filter((t) => t.type === 'dark');
   const lightThemes = THEMES.filter((t) => t.type === 'light');
 
+  const handleSelect = (id: ThemeId) => {
+    setTheme(id);
+    apiPatch('/users/me/theme', { theme: id }).catch(() => {});
+  };
+
   return (
     <div className="space-y-6">
       {/* Dark themes */}
@@ -93,7 +99,7 @@ export function ThemeSelector() {
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {darkThemes.map((t) => (
-            <ThemeCard key={t.id} config={t} selected={theme === t.id} onSelect={setTheme} />
+            <ThemeCard key={t.id} config={t} selected={theme === t.id} onSelect={handleSelect} />
           ))}
         </div>
       </div>
@@ -108,7 +114,7 @@ export function ThemeSelector() {
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {lightThemes.map((t) => (
-            <ThemeCard key={t.id} config={t} selected={theme === t.id} onSelect={setTheme} />
+            <ThemeCard key={t.id} config={t} selected={theme === t.id} onSelect={handleSelect} />
           ))}
         </div>
       </div>

@@ -16,6 +16,7 @@ import {
   clearTokens,
 } from '@/lib/auth';
 import { apiPost } from '@/lib/api-client';
+import { useTheme, type ThemeId } from './theme-provider';
 
 interface LoginPayload {
   email: string;
@@ -33,6 +34,7 @@ interface LoginResponse {
     lastName: string;
     isSuperAdmin: boolean;
     role: string;
+    theme: string;
   };
 }
 
@@ -50,6 +52,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<JwtPayload | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { setTheme } = useTheme();
 
   const refreshAuth = useCallback(() => {
     if (isAuthenticated()) {
@@ -69,8 +72,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveTokens(res.accessToken, res.refreshToken);
     const decoded = getUserFromToken();
     setUser(decoded);
+    if (res.user.theme) {
+      setTheme(res.user.theme as ThemeId);
+    }
     return { isSuperAdmin: res.user.isSuperAdmin };
-  }, []);
+  }, [setTheme]);
 
   const logout = useCallback(async () => {
     try {
@@ -80,8 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     clearTokens();
     setUser(null);
+    setTheme('cyber-blue');
     window.location.href = '/login';
-  }, []);
+  }, [setTheme]);
 
   return (
     <AuthContext.Provider

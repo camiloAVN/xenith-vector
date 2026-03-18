@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { useTheme } from './theme-provider';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -75,6 +76,8 @@ function Toast({ toast, onRemove }: { toast: ToastItem; onRemove: (id: string) =
   const duration = toast.duration ?? 4500;
   const cfg = CONFIG[toast.type];
   const Icon = cfg.icon;
+  const { themeConfig } = useTheme();
+  const isLight = themeConfig.type === 'light';
 
   // enter → idle after animation completes
   useEffect(() => {
@@ -107,7 +110,11 @@ function Toast({ toast, onRemove }: { toast: ToastItem; onRemove: (id: string) =
 
   return (
     <div
-      className={`${phaseClass} group relative flex w-full items-start gap-3 overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-md`}
+      className={`${phaseClass} group relative flex w-full items-start gap-3 overflow-hidden rounded-2xl border p-4 shadow-2xl backdrop-blur-md ${
+        isLight
+          ? 'border-slate-200 bg-white/95 shadow-slate-300/40'
+          : 'border-white/10 bg-[#0f172a]/95 shadow-black/50'
+      }`}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       role="alert"
@@ -125,16 +132,24 @@ function Toast({ toast, onRemove }: { toast: ToastItem; onRemove: (id: string) =
 
       {/* Content */}
       <div className="min-w-0 flex-1 pr-1">
-        <p className="text-sm font-semibold leading-snug text-white">{toast.title}</p>
+        <p className={`text-sm font-semibold leading-snug ${isLight ? 'text-slate-900' : 'text-white'}`}>
+          {toast.title}
+        </p>
         {toast.description && (
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">{toast.description}</p>
+          <p className={`mt-1 text-xs leading-relaxed ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+            {toast.description}
+          </p>
         )}
       </div>
 
       {/* Close button */}
       <button
         onClick={dismiss}
-        className="mt-0.5 flex-shrink-0 rounded-lg p-1 text-slate-500 opacity-0 transition-all group-hover:opacity-100 hover:bg-white/10 hover:text-slate-300"
+        className={`mt-0.5 flex-shrink-0 rounded-lg p-1 opacity-0 transition-all group-hover:opacity-100 ${
+          isLight
+            ? 'text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+            : 'text-slate-500 hover:bg-white/10 hover:text-slate-300'
+        }`}
         aria-label="Cerrar"
       >
         <X size={13} />
