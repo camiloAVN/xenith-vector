@@ -10,6 +10,14 @@ export class CreateQuoteItemDto {
   @IsUUID()
   productId?: string;
 
+  @IsOptional()
+  @IsUUID()
+  vendorServiceId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  vendorId?: string;
+
   @IsString()
   description!: string;
 

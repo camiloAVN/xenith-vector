@@ -109,6 +109,8 @@ export class QuotesService {
         quoteId,
         type: dto.type,
         productId: dto.productId,
+        vendorServiceId: dto.vendorServiceId,
+        vendorId: dto.vendorId,
         description: dto.description,
         quantity: dto.quantity,
         days: dto.days,

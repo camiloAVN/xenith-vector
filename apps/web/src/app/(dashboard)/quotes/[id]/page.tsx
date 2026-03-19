@@ -20,6 +20,7 @@ import {
 import { useCreateInvoiceFromQuote } from '@/modules/quotes/hooks/use-invoices';
 import { QuoteStatusBadge } from '@/modules/quotes/components/quote-status-badge';
 import { QuoteItemEditor } from '@/modules/quotes/components/quote-item-editor';
+import type { QuoteItemLocal } from '@/modules/quotes/components/quote-item-editor';
 import { FormField } from '@/components/ui/form-field';
 import { Modal } from '@/components/ui/modal';
 import { ModuleGate } from '@/components/module-gate';
@@ -27,26 +28,18 @@ import { useContacts } from '@/modules/crm/hooks/use-contacts';
 import { useProducts } from '@/modules/inventory/hooks/use-products';
 import { useAuth } from '@/providers/auth-provider';
 import { hasModule } from '@/lib/module-loader';
-import type { QuoteItem } from '@xenith/shared-types';
+import { apiGet } from '@/lib/api-client';
+import type { QuoteItem, VendorService } from '@xenith/shared-types';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
-
-interface QuoteItemLocal {
-  id?: string;
-  type: 'RENTAL' | 'SERVICE' | 'SALE';
-  productId?: string;
-  description: string;
-  quantity: number;
-  days?: number;
-  unitPrice: number;
-  discount: number;
-}
 
 function toLocal(item: QuoteItem): QuoteItemLocal {
   return {
     id: item.id,
     type: item.type as 'RENTAL' | 'SERVICE' | 'SALE',
     productId: item.productId ?? undefined,
+    vendorServiceId: item.vendorServiceId ?? undefined,
+    vendorId: item.vendorId ?? undefined,
     description: item.description,
     quantity: item.quantity,
     days: item.days ?? undefined,
@@ -76,6 +69,15 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
     dailyRentalPrice: number | null;
     stock?: { available: number };
   }>;
+
+  const hasTerceros = hasModule(user?.modules ?? [], 'terceros');
+  const [vendorServices, setVendorServices] = useState<VendorService[]>([]);
+  useEffect(() => {
+    if (!hasTerceros) return;
+    apiGet<VendorService[]>('/api/vendors/services')
+      .then(setVendorServices)
+      .catch(() => undefined);
+  }, [hasTerceros]);
 
   const patchQuote = usePatchQuote(id);
   const sendQuote = useSendQuote();
@@ -370,6 +372,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
           <QuoteItemEditor
             items={localItems}
             products={hasInventory ? products : []}
+            vendorServices={hasTerceros ? vendorServices : []}
             discountPercent={discountPercent}
             taxPercent={taxPercent}
             onItemsChange={setLocalItems}

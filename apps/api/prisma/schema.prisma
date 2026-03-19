@@ -205,6 +205,49 @@ enum NotificationType {
   ALERT
 }
 
+// ─── Vendors (Terceros) enums ─────────────────────────────────────────────────
+
+enum VendorCategory {
+  SHOW
+  CATERING
+  EQUIPMENT_RENTAL
+  DECORATION
+  PHOTOGRAPHY
+  VIDEO
+  SOUND
+  LIGHTING
+  TRANSPORT
+  SECURITY
+  CLEANING
+  VENUE
+  MUSIC
+  FLOWERS
+  CAKE
+  MAKEUP
+  PRINTING
+  OTHER
+}
+
+enum PriceUnit {
+  PER_EVENT
+  PER_HOUR
+  PER_DAY
+  PER_UNIT
+  PER_PERSON
+  PER_PACKAGE
+}
+
+enum LegalType {
+  NATURAL
+  JURIDICA
+}
+
+enum TaxRegime {
+  RESPONSABLE_IVA
+  NO_RESPONSABLE_IVA
+  REGIMEN_SIMPLE
+}
+
 // ─── Core models ─────────────────────────────────────────────────────────────
 
 model Tenant {
@@ -250,6 +293,8 @@ model Tenant {
   tasks            Task[]
   taskComments     TaskComment[]
   notifications    Notification[]
+  vendors          Vendor[]
+  vendorServices   VendorService[]
 }
 
 model TenantModule {
@@ -725,9 +770,14 @@ model QuoteItem {
   sortOrder   Int           @default(0)
   createdAt   DateTime      @default(now())
 
-  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  quote   Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  product Product? @relation(fields: [productId], references: [id])
+  vendorServiceId String?
+  vendorId        String?
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quote         Quote          @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  product       Product?       @relation(fields: [productId], references: [id])
+  vendorService VendorService? @relation(fields: [vendorServiceId], references: [id])
+  vendor        Vendor?        @relation(fields: [vendorId], references: [id])
 
   @@index([quoteId, sortOrder])
 }
@@ -1031,4 +1081,59 @@ model Notification {
 
   @@index([userId, isRead])
   @@index([tenantId, createdAt])
+}
+
+// ─── Vendors (Terceros) models ────────────────────────────────────────────────
+
+model Vendor {
+  id                String     @id @default(uuid())
+  tenantId          String
+  businessName      String
+  tradeName         String?
+  nit               String?
+  legalType         LegalType  @default(JURIDICA)
+  taxRegime         TaxRegime  @default(NO_RESPONSABLE_IVA)
+  contactName       String
+  contactPhone      String?
+  contactPhone2     String?
+  contactEmail      String?
+  whatsapp          String?
+  address           String?
+  city              String?
+  department        String?
+  website           String?
+  bankName          String?
+  bankAccountType   String?
+  bankAccountNumber String?
+  notes             String?
+  isActive          Boolean    @default(true)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  services   VendorService[]
+  quoteItems QuoteItem[]
+
+  @@index([tenantId, isActive])
+}
+
+model VendorService {
+  id          String         @id @default(uuid())
+  tenantId    String
+  vendorId    String
+  name        String
+  category    VendorCategory @default(OTHER)
+  description String?
+  unitPrice   Decimal?       @db.Decimal(15, 2)
+  priceUnit   PriceUnit      @default(PER_EVENT)
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  vendor     Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  quoteItems QuoteItem[]
+
+  @@index([tenantId, vendorId])
+  @@index([tenantId, category])
 }

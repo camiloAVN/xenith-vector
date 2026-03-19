@@ -278,6 +278,8 @@ export interface QuoteItem {
   type: string;
   productId: string | null;
   product?: Product;
+  vendorServiceId: string | null;
+  vendorId: string | null;
   description: string;
   quantity: number;
   days: number | null;
@@ -371,6 +373,7 @@ export const MODULE_CATALOG: ModuleCatalogItem[] = [
   { slug: 'calendar', name: 'Calendario', description: 'Eventos, reservas y timeline', icon: 'Calendar', route: '/calendar', dependencies: [] },
   { slug: 'tasks', name: 'Tareas', description: 'Tableros Kanban y checklists', icon: 'CheckSquare', route: '/tasks', dependencies: [] },
   { slug: 'reports', name: 'Reportes', description: 'Dashboards y analytics', icon: 'BarChart3', route: '/reports', dependencies: [] },
+  { slug: 'terceros', name: 'Terceros', description: 'Proveedores y servicios externos', icon: 'Handshake', route: '/terceros', dependencies: [] },
 ];
 
 // ─── Email ────────────────────────────────────────────────────────────────────
@@ -518,4 +521,49 @@ export interface TaskStats {
   completed: number;
   overdue: number;
   byPriority: Record<string, number>;
+}
+
+// ─── Vendors (Terceros) ───────────────────────────────────────────────────────
+
+export interface Vendor {
+  id: string;
+  tenantId: string;
+  businessName: string;
+  tradeName: string | null;
+  nit: string | null;
+  legalType: string;
+  taxRegime: string;
+  contactName: string;
+  contactPhone: string | null;
+  contactPhone2: string | null;
+  contactEmail: string | null;
+  whatsapp: string | null;
+  address: string | null;
+  city: string | null;
+  department: string | null;
+  website: string | null;
+  bankName: string | null;
+  bankAccountType: string | null;
+  bankAccountNumber: string | null;
+  notes: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  services?: VendorService[];
+  _count?: { services: number };
+}
+
+export interface VendorService {
+  id: string;
+  tenantId: string;
+  vendorId: string;
+  vendor?: { id: string; businessName: string; tradeName: string | null };
+  name: string;
+  category: string;
+  description: string | null;
+  unitPrice: string | null;
+  priceUnit: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }

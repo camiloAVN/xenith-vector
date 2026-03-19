@@ -17,6 +17,7 @@ import { EmailModule } from './modules/email/email.module';
 import { CalendarModule } from './modules/calendar/calendar.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { VendorsModule } from './modules/vendors/vendors.module';
 import { NotificationsModule } from './core/notifications/notifications.module';
 import { SuperAdminModule } from './core/super-admin/super-admin.module';
 import { validate } from './config/env.validation';
@@ -48,6 +49,7 @@ import { validate } from './config/env.validation';
     CalendarModule,
     TasksModule,
     ReportsModule,
+    VendorsModule,
     NotificationsModule,
     SuperAdminModule,
   ],

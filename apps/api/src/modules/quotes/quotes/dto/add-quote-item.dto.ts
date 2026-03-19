@@ -9,6 +9,14 @@ export class AddQuoteItemDto {
   @IsUUID()
   productId?: string;
 
+  @IsOptional()
+  @IsUUID()
+  vendorServiceId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  vendorId?: string;
+
   @IsString()
   description!: string;
 
