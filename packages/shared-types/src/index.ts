@@ -376,6 +376,7 @@ export const MODULE_CATALOG: ModuleCatalogItem[] = [
   { slug: 'tasks', name: 'Tareas', description: 'Tableros Kanban y checklists', icon: 'CheckSquare', route: '/tasks', dependencies: [] },
   { slug: 'reports', name: 'Reportes', description: 'Dashboards y analytics', icon: 'BarChart3', route: '/reports', dependencies: [] },
   { slug: 'terceros', name: 'Terceros', description: 'Proveedores y servicios externos', icon: 'Handshake', route: '/terceros', dependencies: [] },
+  { slug: 'servicios', name: 'Servicios', description: 'Catálogo de servicios propios', icon: 'Briefcase', route: '/servicios', dependencies: [] },
 ];
 
 // ─── Email ────────────────────────────────────────────────────────────────────
@@ -568,4 +569,29 @@ export interface VendorService {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+// ─── Services (Servicios propios) ─────────────────────────────────────────────
+
+export interface Service {
+  id: string;
+  tenantId: string;
+  name: string;
+  category: string;
+  description: string | null;
+  unitPrice: number;
+  priceUnit: string;
+  minDuration: number | null;
+  maxDuration: number | null;
+  notes: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ServiceStats {
+  total: number;
+  active: number;
+  inactive: number;
+  byCategory: Record<string, number>;
 }

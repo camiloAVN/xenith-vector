@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, Trash2, Handshake } from 'lucide-react'
+import { Plus, Trash2, Handshake, Briefcase } from 'lucide-react'
 import { SearchSelect } from '@/components/ui/search-select'
 
 export interface QuoteItemLocal {
@@ -10,6 +10,7 @@ export interface QuoteItemLocal {
   vendorServiceId?: string
   vendorId?: string
   vendorName?: string
+  ownServiceId?: string
   description: string
   quantity: number
   days?: number
@@ -35,10 +36,27 @@ interface VendorServiceOption {
   vendor?: { id: string; businessName: string; tradeName: string | null }
 }
 
+interface OwnServiceOption {
+  id: string
+  name: string
+  category: string
+  unitPrice: number
+  priceUnit: string
+  description: string | null
+}
+
+const CATEGORY_LABELS: Record<string, string> = {
+  AUDIOVISUAL: 'Audiovisual', SONIDO: 'Sonido', ILUMINACION: 'Iluminación',
+  FOTOGRAFIA: 'Fotografía', VIDEO: 'Video', DECORACION: 'Decoración',
+  CATERING: 'Catering', MUSICA: 'Música', ENTRETENIMIENTO: 'Entretenimiento',
+  PROTOCOLO: 'Protocolo', LOGISTICA: 'Logística', TRANSPORTE: 'Transporte', OTRO: 'Otro',
+}
+
 interface Props {
   items: QuoteItemLocal[]
   products: Product[]
   vendorServices?: VendorServiceOption[]
+  ownServices?: OwnServiceOption[]
   discountPercent: number
   taxPercent: number
   onItemsChange: (items: QuoteItemLocal[]) => void
@@ -67,6 +85,7 @@ export function QuoteItemEditor({
   items,
   products,
   vendorServices = [],
+  ownServices = [],
   discountPercent,
   taxPercent,
   onItemsChange,
@@ -92,19 +111,32 @@ export function QuoteItemEditor({
       }
       if (patch.vendorServiceId !== undefined) {
         if (patch.vendorServiceId === '') {
-          // cleared
           merged.vendorName = undefined
           merged.vendorId = undefined
         } else {
           const vs = vendorServices.find((v) => v.id === patch.vendorServiceId)
           if (vs) {
             merged.description = vs.name
-            if (vs.unitPrice) {
-              merged.unitPrice = parseFloat(vs.unitPrice)
-            }
+            if (vs.unitPrice) merged.unitPrice = parseFloat(vs.unitPrice)
             merged.vendorId = vs.vendorId
             merged.vendorName = vs.vendor?.businessName
             merged.productId = undefined
+            merged.ownServiceId = undefined
+          }
+        }
+      }
+      if (patch.ownServiceId !== undefined) {
+        if (patch.ownServiceId === '') {
+          merged.ownServiceId = ''
+        } else {
+          const svc = ownServices.find((s) => s.id === patch.ownServiceId)
+          if (svc) {
+            merged.description = svc.name
+            merged.unitPrice = Number(svc.unitPrice)
+            merged.productId = undefined
+            merged.vendorServiceId = undefined
+            merged.vendorId = undefined
+            merged.vendorName = undefined
           }
         }
       }
@@ -132,6 +164,13 @@ export function QuoteItemEditor({
         vendorServiceId: '',
         vendorId: '',
       },
+    ])
+  }
+
+  function addOwnServiceItem() {
+    onItemsChange([
+      ...items,
+      { type: 'SERVICE', description: '', quantity: 1, unitPrice: 0, discount: 0, ownServiceId: '' },
     ])
   }
 
@@ -163,6 +202,7 @@ export function QuoteItemEditor({
           <tbody className="divide-y divide-white/5">
             {items.map((item, idx) => {
               const isVendorItem = item.vendorServiceId !== undefined && item.vendorServiceId !== null
+              const isOwnServiceItem = !isVendorItem && item.ownServiceId !== undefined && item.ownServiceId !== null
               return (
                 <tr key={idx} className="group">
                   <td className="py-2 pr-2 align-top">
@@ -184,6 +224,7 @@ export function QuoteItemEditor({
                               vendorServiceId: undefined,
                               vendorId: undefined,
                               vendorName: undefined,
+                              ownServiceId: undefined,
                             })
                           }
                           className="rounded-lg border border-white/10 bg-slate-800 px-2 py-1 text-xs text-slate-200 w-24"
@@ -233,6 +274,25 @@ export function QuoteItemEditor({
                             <span>Servicio de: <strong>{item.vendorName}</strong></span>
                           </div>
                         )}
+                      </div>
+                    ) : isOwnServiceItem ? (
+                      <div className="space-y-1.5">
+                        <SearchSelect
+                          value={item.ownServiceId ?? ''}
+                          onChange={(id) => updateItem(idx, { ownServiceId: id })}
+                          placeholder="Seleccionar servicio del catálogo..."
+                          options={ownServices.map((s) => ({
+                            id: s.id,
+                            label: s.name,
+                            sublabel: CATEGORY_LABELS[s.category] ?? s.category,
+                          }))}
+                        />
+                        <input
+                          value={item.description}
+                          onChange={(e) => updateItem(idx, { description: e.target.value })}
+                          placeholder="Descripción para el cliente..."
+                          className="w-full rounded-lg border border-white/10 bg-slate-800 px-2 py-1 text-sm text-slate-200 placeholder-slate-500 outline-none focus:border-indigo-500"
+                        />
                       </div>
                     ) : item.type === 'SERVICE' ? (
                       <input
@@ -349,6 +409,16 @@ export function QuoteItemEditor({
             <Plus size={14} />
             Agregar ítem
           </button>
+          {ownServices.length > 0 && (
+            <button
+              type="button"
+              onClick={addOwnServiceItem}
+              className="flex items-center gap-2 rounded-xl border border-dashed border-emerald-500/30 px-4 py-2 text-sm text-emerald-400/70 hover:border-emerald-500/60 hover:text-emerald-300 transition-colors"
+            >
+              <Briefcase size={14} />
+              Agregar servicio
+            </button>
+          )}
           {vendorServices.length > 0 && (
             <button
               type="button"

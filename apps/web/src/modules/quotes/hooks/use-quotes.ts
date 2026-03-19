@@ -47,7 +47,6 @@ export function usePatchQuote(id: string) {
   return useApiMutation<Quote, object>(
     (data) => apiPatch<Quote>(`/quotes/${id}`, data),
     [['quotes', id], ['quotes']],
-    { success: 'Cotización actualizada' },
   );
 }
 

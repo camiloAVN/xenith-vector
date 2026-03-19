@@ -27,9 +27,10 @@ import { ModuleGate } from '@/components/module-gate';
 import { useContacts } from '@/modules/crm/hooks/use-contacts';
 import { useProducts } from '@/modules/inventory/hooks/use-products';
 import { useAuth } from '@/providers/auth-provider';
+import { useToast } from '@/providers/toast-provider';
 import { hasModule } from '@/lib/module-loader';
 import { apiGet } from '@/lib/api-client';
-import type { QuoteItem, VendorService } from '@xenith/shared-types';
+import type { QuoteItem, VendorService, Service } from '@xenith/shared-types';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -53,6 +54,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
   const { id } = use(params);
   const router = useRouter();
   const { user } = useAuth();
+  const { toast } = useToast();
   const hasInventory = hasModule(user?.modules ?? [], 'inventory');
 
   const { data: quote, isLoading } = useQuote(id);
@@ -79,6 +81,15 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
       .then(setVendorServices)
       .catch(() => undefined);
   }, [hasTerceros]);
+
+  const hasServicios = hasModule(user?.modules ?? [], 'servicios');
+  const [ownServices, setOwnServices] = useState<Service[]>([]);
+  useEffect(() => {
+    if (!hasServicios) return;
+    apiGet<{ data: Service[] }>('/services?isActive=true&pageSize=100')
+      .then((res) => setOwnServices(res.data))
+      .catch(() => undefined);
+  }, [hasServicios]);
 
   const patchQuote = usePatchQuote(id);
   const sendQuote = useSendQuote();
@@ -142,20 +153,29 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
       });
       const existingIds = (quote?.items ?? []).map((i) => i.id);
       const localIds = localItems.filter((i) => i.id).map((i) => i.id);
+      let removed = 0, added = 0, updated = 0;
       for (const existId of existingIds) {
         if (!localIds.includes(existId)) {
           await removeItem.mutateAsync(existId!);
+          removed++;
         }
       }
       for (const item of localItems) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { vendorName: _vn, ...payload } = item;
+        const { vendorName: _vn, ownServiceId: _sid, ...payload } = item;
         if (!item.id) {
           await addItem.mutateAsync(payload);
+          added++;
         } else {
           await updateItem.mutateAsync({ itemId: item.id, ...payload });
+          updated++;
         }
       }
+      const parts: string[] = [];
+      if (added > 0) parts.push(`${added} ítem${added > 1 ? 's' : ''} agregado${added > 1 ? 's' : ''}`);
+      if (updated > 0) parts.push(`${updated} ítem${updated > 1 ? 's' : ''} actualizado${updated > 1 ? 's' : ''}`);
+      if (removed > 0) parts.push(`${removed} ítem${removed > 1 ? 's' : ''} eliminado${removed > 1 ? 's' : ''}`);
+      toast.success('Cotización guardada', parts.length ? { description: parts.join(', ') } : undefined);
     } finally {
       setSaving(false);
     }
@@ -380,6 +400,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
             items={localItems}
             products={hasInventory ? products : []}
             vendorServices={hasTerceros ? vendorServices : []}
+            ownServices={hasServicios ? ownServices : []}
             discountPercent={discountPercent}
             taxPercent={taxPercent}
             onItemsChange={setLocalItems}

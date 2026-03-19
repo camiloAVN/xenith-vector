@@ -295,6 +295,7 @@ model Tenant {
   notifications    Notification[]
   vendors          Vendor[]
   vendorServices   VendorService[]
+  services         Service[]
 }
 
 model TenantModule {
@@ -1135,5 +1136,46 @@ model VendorService {
   quoteItems QuoteItem[]
 
   @@index([tenantId, vendorId])
+  @@index([tenantId, category])
+}
+
+// ─── Servicios enums ──────────────────────────────────────────────────────────
+
+enum ServiceCategory {
+  AUDIOVISUAL
+  SONIDO
+  ILUMINACION
+  FOTOGRAFIA
+  VIDEO
+  DECORACION
+  CATERING
+  MUSICA
+  ENTRETENIMIENTO
+  PROTOCOLO
+  LOGISTICA
+  TRANSPORTE
+  OTRO
+}
+
+// ─── Servicios models ─────────────────────────────────────────────────────────
+
+model Service {
+  id          String          @id @default(uuid())
+  tenantId    String
+  name        String
+  category    ServiceCategory @default(OTRO)
+  description String?
+  unitPrice   Decimal         @default(0) @db.Decimal(15, 2)
+  priceUnit   PriceUnit       @default(PER_EVENT)
+  minDuration Int?
+  maxDuration Int?
+  notes       String?
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, isActive])
   @@index([tenantId, category])
 }
