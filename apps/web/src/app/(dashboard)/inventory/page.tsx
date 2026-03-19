@@ -11,6 +11,7 @@ import { apiPost } from '@/lib/api-client';
 import { CheckoutDialog } from '@/modules/inventory/components/checkout-dialog';
 import { CheckinDialog } from '@/modules/inventory/components/checkin-dialog';
 import { CategoryTree } from '@/modules/inventory/components/category-tree';
+import { CategoryManagerModal } from '@/modules/inventory/components/category-manager-modal';
 import { DataTable, Pagination, type Column } from '@/components/ui/data-table';
 import { SearchInput } from '@/components/ui/search-input';
 import { StatCard } from '@/components/ui/stat-card';
@@ -73,6 +74,7 @@ export default function InventoryPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkinOpen, setCheckinOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [catManagerOpen, setCatManagerOpen] = useState(false);
 
   const filters = { search, categoryId: categoryId ?? undefined, lowStock, page };
   const { data, isLoading } = useProducts(filters);
@@ -128,7 +130,16 @@ export default function InventoryPage() {
           {/* Sidebar categorías */}
           <div className="hidden w-56 flex-shrink-0 lg:block">
             <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-              <p className="mb-2 px-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">Categorías</p>
+              <div className="mb-2 flex items-center justify-between px-2">
+                <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">Categorías</p>
+                <button
+                  onClick={() => setCatManagerOpen(true)}
+                  className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+                  title="Gestionar categorías"
+                >
+                  Gestionar
+                </button>
+              </div>
               <CategoryTree
                 categories={categories ?? []}
                 selectedId={categoryId}
@@ -173,6 +184,7 @@ export default function InventoryPage() {
       <CheckoutDialog open={checkoutOpen} onClose={() => setCheckoutOpen(false)} />
       <CheckinDialog open={checkinOpen} onClose={() => setCheckinOpen(false)} />
       <CreateProductModal open={createOpen} onClose={() => setCreateOpen(false)} filters={filters} />
+      <CategoryManagerModal open={catManagerOpen} onClose={() => setCatManagerOpen(false)} />
     </ModuleGate>
   );
 }

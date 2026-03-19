@@ -1,6 +1,7 @@
 'use client'
 
 import { Plus, Trash2, Handshake } from 'lucide-react'
+import { SearchSelect } from '@/components/ui/search-select'
 
 export interface QuoteItemLocal {
   id?: string
@@ -210,18 +211,16 @@ export function QuoteItemEditor({
                       </div>
                     ) : isVendorItem ? (
                       <div className="space-y-1.5">
-                        <select
+                        <SearchSelect
                           value={item.vendorServiceId ?? ''}
-                          onChange={(e) => updateItem(idx, { vendorServiceId: e.target.value })}
-                          className="w-full rounded-lg border border-white/10 bg-slate-800 px-2 py-1 text-sm text-slate-200"
-                        >
-                          <option value="">Seleccionar servicio de tercero...</option>
-                          {vendorServices.map((vs) => (
-                            <option key={vs.id} value={vs.id}>
-                              {vs.vendor?.businessName ?? ''} — {vs.name}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(id) => updateItem(idx, { vendorServiceId: id })}
+                          placeholder="Seleccionar servicio de tercero..."
+                          options={vendorServices.map((vs) => ({
+                            id: vs.id,
+                            label: vs.name,
+                            sublabel: vs.vendor?.businessName,
+                          }))}
+                        />
                         <input
                           value={item.description}
                           onChange={(e) => updateItem(idx, { description: e.target.value })}
@@ -243,18 +242,16 @@ export function QuoteItemEditor({
                         className="w-full rounded-lg border border-white/10 bg-slate-800 px-2 py-1 text-sm text-slate-200 placeholder-slate-500 outline-none focus:border-indigo-500"
                       />
                     ) : (
-                      <select
+                      <SearchSelect
                         value={item.productId ?? ''}
-                        onChange={(e) => updateItem(idx, { productId: e.target.value })}
-                        className="w-full rounded-lg border border-white/10 bg-slate-800 px-2 py-1 text-sm text-slate-200"
-                      >
-                        <option value="">Seleccionar producto...</option>
-                        {products.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name} ({p.sku})
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(id) => updateItem(idx, { productId: id })}
+                        placeholder="Seleccionar producto..."
+                        options={products.map((p) => ({
+                          id: p.id,
+                          label: p.name,
+                          sublabel: p.sku,
+                        }))}
+                      />
                     )}
                   </td>
                   <td className="py-2 pr-2 text-center align-top">
