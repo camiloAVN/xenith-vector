@@ -280,6 +280,8 @@ export interface QuoteItem {
   product?: Product;
   vendorServiceId: string | null;
   vendorId: string | null;
+  vendor?: { id: string; businessName: string; tradeName: string | null } | null;
+  vendorService?: { id: string; name: string; category: string } | null;
   description: string;
   quantity: number;
   days: number | null;

@@ -1,5 +1,5 @@
 import { useApiQuery, useApiMutation, usePost } from '@/hooks/use-api';
-import { apiPost, apiGet, apiPatch } from '@/lib/api-client';
+import { apiPost, apiGet, apiPatch, apiDelete } from '@/lib/api-client';
 import type { Quote, QuoteStats, PaginatedResponse } from '@xenith/shared-types';
 
 interface QuotesFilter {
@@ -80,6 +80,14 @@ export function useDuplicateQuote() {
     (id) => apiPost<Quote>(`/quotes/${id}/duplicate`),
     [['quotes']],
     { success: 'Cotización duplicada' },
+  );
+}
+
+export function useDeleteQuote() {
+  return useApiMutation<void, string>(
+    (id) => apiDelete(`/quotes/${id}`),
+    [['quotes']],
+    { success: 'Cotización eliminada' },
   );
 }
 

@@ -40,6 +40,7 @@ function toLocal(item: QuoteItem): QuoteItemLocal {
     productId: item.productId ?? undefined,
     vendorServiceId: item.vendorServiceId ?? undefined,
     vendorId: item.vendorId ?? undefined,
+    vendorName: item.vendor?.businessName ?? undefined,
     description: item.description,
     quantity: item.quantity,
     days: item.days ?? undefined,
@@ -74,7 +75,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
   const [vendorServices, setVendorServices] = useState<VendorService[]>([]);
   useEffect(() => {
     if (!hasTerceros) return;
-    apiGet<VendorService[]>('/api/vendors/services')
+    apiGet<VendorService[]>('/vendors/services')
       .then(setVendorServices)
       .catch(() => undefined);
   }, [hasTerceros]);
@@ -122,11 +123,13 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
   }, [quote?.id]);
 
   const isDraft = quote?.status === 'DRAFT';
+  const isRejected = quote?.status === 'REJECTED';
+  const isEditable = isDraft || isRejected;
   const isSent = quote?.status === 'SENT' || quote?.status === 'VIEWED';
   const isAccepted = quote?.status === 'ACCEPTED';
 
   async function handleSave() {
-    if (!isDraft) return;
+    if (!isEditable) return;
     setSaving(true);
     try {
       await patchQuote.mutateAsync({
@@ -145,10 +148,12 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
         }
       }
       for (const item of localItems) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { vendorName: _vn, ...payload } = item;
         if (!item.id) {
-          await addItem.mutateAsync(item);
+          await addItem.mutateAsync(payload);
         } else {
-          await updateItem.mutateAsync({ itemId: item.id, ...item });
+          await updateItem.mutateAsync({ itemId: item.id, ...payload });
         }
       }
     } finally {
@@ -208,21 +213,23 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
             <p className="mt-0.5 text-sm text-slate-400">{quote.title}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {isDraft && (
+            {isEditable && (
               <>
                 <button
                   onClick={handleSave}
                   disabled={saving}
                   className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
                 >
-                  {saving ? 'Guardando...' : 'Guardar'}
+                  {saving ? 'Guardando...' : isRejected ? 'Guardar como Borrador' : 'Guardar'}
                 </button>
-                <button
-                  onClick={() => sendQuote.mutate(id)}
-                  className="flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-sm text-blue-400 hover:bg-blue-500/20"
-                >
-                  <Send size={14} /> Enviar
-                </button>
+                {isDraft && (
+                  <button
+                    onClick={() => sendQuote.mutate(id)}
+                    className="flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-sm text-blue-400 hover:bg-blue-500/20"
+                  >
+                    <Send size={14} /> Enviar
+                  </button>
+                )}
               </>
             )}
             {isSent && (
@@ -269,7 +276,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
         <div className="rounded-xl border border-white/10 bg-white/5 p-6">
           <h2 className="mb-4 text-sm font-semibold text-slate-300">Información General</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {isDraft ? (
+            {isEditable ? (
               <>
                 <FormField
                   as="select"
@@ -378,7 +385,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
             onItemsChange={setLocalItems}
             onDiscountChange={setDiscountPercent}
             onTaxChange={setTaxPercent}
-            readonly={!isDraft}
+            readonly={!isEditable}
           />
         </div>
       </div>

@@ -102,4 +102,9 @@ export class QuotesController {
   duplicate(@Param('id') id: string, @CurrentTenantId() tenantId: string, @CurrentUser() user: JwtPayload) {
     return this.svc.duplicate(id, tenantId, user.sub);
   }
+
+  @Delete(':id')
+  remove(@Param('id') id: string, @CurrentTenantId() tenantId: string) {
+    return this.svc.remove(id, tenantId);
+  }
 }

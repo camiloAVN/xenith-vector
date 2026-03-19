@@ -8,6 +8,7 @@ export interface QuoteItemLocal {
   productId?: string
   vendorServiceId?: string
   vendorId?: string
+  vendorName?: string
   description: string
   quantity: number
   days?: number
@@ -85,17 +86,25 @@ export function QuoteItemEditor({
           }
           merged.vendorServiceId = undefined
           merged.vendorId = undefined
+          merged.vendorName = undefined
         }
       }
-      if (patch.vendorServiceId) {
-        const vs = vendorServices.find((v) => v.id === patch.vendorServiceId)
-        if (vs) {
-          merged.description = vs.name
-          if (vs.unitPrice) {
-            merged.unitPrice = parseFloat(vs.unitPrice)
+      if (patch.vendorServiceId !== undefined) {
+        if (patch.vendorServiceId === '') {
+          // cleared
+          merged.vendorName = undefined
+          merged.vendorId = undefined
+        } else {
+          const vs = vendorServices.find((v) => v.id === patch.vendorServiceId)
+          if (vs) {
+            merged.description = vs.name
+            if (vs.unitPrice) {
+              merged.unitPrice = parseFloat(vs.unitPrice)
+            }
+            merged.vendorId = vs.vendorId
+            merged.vendorName = vs.vendor?.businessName
+            merged.productId = undefined
           }
-          merged.vendorId = vs.vendorId
-          merged.productId = undefined
         }
       }
       return merged
@@ -155,11 +164,11 @@ export function QuoteItemEditor({
               const isVendorItem = item.vendorServiceId !== undefined && item.vendorServiceId !== null
               return (
                 <tr key={idx} className="group">
-                  <td className="py-2 pr-2">
+                  <td className="py-2 pr-2 align-top">
                     {readonly ? (
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 pt-0.5">
                         <span className="text-slate-400">{TYPE_LABELS[item.type]}</span>
-                        {isVendorItem && item.vendorServiceId && (
+                        {isVendorItem && (
                           <Handshake size={12} className="text-indigo-400/60" aria-label="Servicio de tercero" />
                         )}
                       </div>
@@ -173,6 +182,7 @@ export function QuoteItemEditor({
                               productId: undefined,
                               vendorServiceId: undefined,
                               vendorId: undefined,
+                              vendorName: undefined,
                             })
                           }
                           className="rounded-lg border border-white/10 bg-slate-800 px-2 py-1 text-xs text-slate-200 w-24"
@@ -189,20 +199,42 @@ export function QuoteItemEditor({
                   </td>
                   <td className="py-2 pr-2">
                     {readonly ? (
-                      <span className="text-slate-200">{item.description}</span>
+                      <div>
+                        <span className="text-slate-200">{item.description}</span>
+                        {isVendorItem && item.vendorName && (
+                          <div className="mt-0.5 flex items-center gap-1 text-xs text-indigo-300/70">
+                            <Handshake size={10} />
+                            <span>Servicio de: {item.vendorName}</span>
+                          </div>
+                        )}
+                      </div>
                     ) : isVendorItem ? (
-                      <select
-                        value={item.vendorServiceId ?? ''}
-                        onChange={(e) => updateItem(idx, { vendorServiceId: e.target.value })}
-                        className="w-full rounded-lg border border-white/10 bg-slate-800 px-2 py-1 text-sm text-slate-200"
-                      >
-                        <option value="">Seleccionar servicio de tercero...</option>
-                        {vendorServices.map((vs) => (
-                          <option key={vs.id} value={vs.id}>
-                            {vs.vendor?.businessName ?? ''} — {vs.name}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="space-y-1.5">
+                        <select
+                          value={item.vendorServiceId ?? ''}
+                          onChange={(e) => updateItem(idx, { vendorServiceId: e.target.value })}
+                          className="w-full rounded-lg border border-white/10 bg-slate-800 px-2 py-1 text-sm text-slate-200"
+                        >
+                          <option value="">Seleccionar servicio de tercero...</option>
+                          {vendorServices.map((vs) => (
+                            <option key={vs.id} value={vs.id}>
+                              {vs.vendor?.businessName ?? ''} — {vs.name}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          value={item.description}
+                          onChange={(e) => updateItem(idx, { description: e.target.value })}
+                          placeholder="Descripción para el cliente..."
+                          className="w-full rounded-lg border border-white/10 bg-slate-800 px-2 py-1 text-sm text-slate-200 placeholder-slate-500 outline-none focus:border-indigo-500"
+                        />
+                        {item.vendorName && (
+                          <div className="flex items-center gap-1.5 rounded-md bg-indigo-500/10 px-2 py-1 text-xs text-indigo-300">
+                            <Handshake size={11} />
+                            <span>Servicio de: <strong>{item.vendorName}</strong></span>
+                          </div>
+                        )}
+                      </div>
                     ) : item.type === 'SERVICE' ? (
                       <input
                         value={item.description}
@@ -225,7 +257,7 @@ export function QuoteItemEditor({
                       </select>
                     )}
                   </td>
-                  <td className="py-2 pr-2 text-center">
+                  <td className="py-2 pr-2 text-center align-top">
                     {readonly ? (
                       <span>{item.quantity}</span>
                     ) : (
@@ -240,7 +272,7 @@ export function QuoteItemEditor({
                       />
                     )}
                   </td>
-                  <td className="py-2 pr-2 text-center">
+                  <td className="py-2 pr-2 text-center align-top">
                     {item.type === 'RENTAL' ? (
                       readonly ? (
                         <span>{item.days ?? 1}</span>
@@ -259,7 +291,7 @@ export function QuoteItemEditor({
                       <span className="text-slate-600">—</span>
                     )}
                   </td>
-                  <td className="py-2 pr-2 text-right">
+                  <td className="py-2 pr-2 text-right align-top">
                     {readonly ? (
                       <span>{formatCOP(item.unitPrice)}</span>
                     ) : (
@@ -274,7 +306,7 @@ export function QuoteItemEditor({
                       />
                     )}
                   </td>
-                  <td className="py-2 pr-2 text-center">
+                  <td className="py-2 pr-2 text-center align-top">
                     {readonly ? (
                       <span>{item.discount}%</span>
                     ) : (
@@ -290,11 +322,11 @@ export function QuoteItemEditor({
                       />
                     )}
                   </td>
-                  <td className="py-2 text-right font-medium text-white">
+                  <td className="py-2 text-right font-medium text-white align-top">
                     {formatCOP(calcItemTotal(item))}
                   </td>
                   {!readonly && (
-                    <td className="py-2 pl-2">
+                    <td className="py-2 pl-2 align-top">
                       <button
                         onClick={() => removeItem(idx)}
                         className="text-slate-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"

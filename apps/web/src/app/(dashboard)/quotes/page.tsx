@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Plus, Download, Copy, Send } from 'lucide-react';
-import { useQuotes, useQuoteStats, useDuplicateQuote, useSendQuote } from '@/modules/quotes/hooks/use-quotes';
+import { Plus, Download, Copy, Send, Trash2 } from 'lucide-react';
+import { useQuotes, useQuoteStats, useDuplicateQuote, useSendQuote, useDeleteQuote } from '@/modules/quotes/hooks/use-quotes';
 import { QuoteStatusBadge } from '@/modules/quotes/components/quote-status-badge';
 import { DataTable, Pagination, type Column } from '@/components/ui/data-table';
 import { StatCard } from '@/components/ui/stat-card';
@@ -27,11 +27,13 @@ export default function QuotesPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<Quote | null>(null);
   const filters = { search, status: status || undefined, page };
   const { data, isLoading } = useQuotes(filters);
   const { data: stats } = useQuoteStats();
   const duplicate = useDuplicateQuote();
   const sendQuote = useSendQuote();
+  const deleteQuote = useDeleteQuote();
   const quotes = data?.data ?? [];
   const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.pageSize) : 1;
 
@@ -117,10 +119,23 @@ export default function QuotesPage() {
           >
             <Download size={13} />
           </button>
+          <button
+            onClick={() => setDeleteTarget(q)}
+            title="Eliminar"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-white/5 hover:text-red-400"
+          >
+            <Trash2 size={13} />
+          </button>
         </div>
       ),
     },
   ];
+
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    await deleteQuote.mutateAsync(deleteTarget.id);
+    setDeleteTarget(null);
+  }
 
   return (
     <ModuleGate moduleSlug="quotes">
@@ -182,6 +197,35 @@ export default function QuotesPage() {
           footer={<Pagination page={page} totalPages={totalPages} onPageChange={setPage} />}
         />
       </div>
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setDeleteTarget(null)} />
+          <div className="relative w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-2xl">
+            <h2 className="text-lg font-semibold text-white">Eliminar cotización</h2>
+            <p className="mt-2 text-sm text-slate-400">
+              ¿Estás seguro de eliminar la cotización{' '}
+              <span className="font-mono font-medium text-indigo-300">{deleteTarget.number}</span>?
+              Esta acción no se puede deshacer.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={deleteQuote.isPending}
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {deleteQuote.isPending ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </ModuleGate>
   );
 }

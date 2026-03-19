@@ -8,7 +8,14 @@ import { Prisma, QuoteStatus } from '@prisma/client';
 const QUOTE_INCLUDE = {
   contact: { include: { company: true } },
   createdBy: { select: { firstName: true, lastName: true } },
-  items: { include: { product: true }, orderBy: { sortOrder: 'asc' as const } },
+  items: {
+    include: {
+      product: true,
+      vendor: { select: { id: true, businessName: true, tradeName: true } },
+      vendorService: { select: { id: true, name: true, category: true } },
+    },
+    orderBy: { sortOrder: 'asc' as const },
+  },
   _count: { select: { items: true } },
 } satisfies Prisma.QuoteInclude;
 
@@ -124,15 +131,28 @@ export class QuotesService {
 
   async update(id: string, dto: UpdateQuoteDto, tenantId: string) {
     const q = await this.findById(id, tenantId);
-    if (q.status !== QuoteStatus.DRAFT) throw new BadRequestException('Can only edit DRAFT quotes');
+    if (q.status !== QuoteStatus.DRAFT && q.status !== QuoteStatus.REJECTED) {
+      throw new BadRequestException('Can only edit DRAFT or REJECTED quotes');
+    }
     const data: Prisma.QuoteUpdateInput = { ...dto };
     if (dto.eventDate) data.eventDate = new Date(dto.eventDate);
     if (dto.validUntil) data.validUntil = new Date(dto.validUntil);
+    if (q.status === QuoteStatus.REJECTED) {
+      data.status = QuoteStatus.DRAFT;
+      data.rejectedAt = null;
+      data.rejectionReason = null;
+    }
     await this.prisma.quote.update({ where: { id }, data });
     if (dto.discountPercent !== undefined || dto.taxPercent !== undefined) {
       await this.recalculate(id);
     }
     return this.findById(id, tenantId);
+  }
+
+  async remove(id: string, tenantId: string) {
+    await this.findById(id, tenantId);
+    await this.prisma.quoteItem.deleteMany({ where: { quoteId: id } });
+    await this.prisma.quote.delete({ where: { id } });
   }
 
   async addItem(quoteId: string, dto: AddQuoteItemDto, tenantId: string) {
