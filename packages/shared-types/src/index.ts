@@ -424,6 +424,38 @@ export interface ProjectStats {
   overdue: number;
 }
 
+export type ProjectTaskStatus = 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
+
+export interface ProjectTask {
+  id: string;
+  tenantId: string;
+  projectId: string;
+  title: string;
+  description: string | null;
+  status: ProjectTaskStatus;
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  position: number;
+  assigneeId: string | null;
+  reporterId: string;
+  startDate: string | null;
+  dueDate: string | null;
+  completedAt: string | null;
+  tags: string[];
+  notes: string | null;
+  assignee: { id: string; firstName: string; lastName: string; avatarUrl: string | null; email: string } | null;
+  reporter: { id: string; firstName: string; lastName: string };
+  project?: { id: string; title: string; color: string | null };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectTaskStats {
+  total: number;
+  byStatus: Record<string, number>;
+  byPriority: Record<string, number>;
+  overdue: number;
+}
+
 // ─── Email ────────────────────────────────────────────────────────────────────
 
 export interface EmailTemplate {

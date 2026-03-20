@@ -45,6 +45,14 @@ enum ProjectMemberRole {
   MEMBER
 }
 
+enum ProjectTaskStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+}
+
 // ─── Inventory enums ─────────────────────────────────────────────────────────
 
 enum StockItemStatus {
@@ -320,6 +328,7 @@ model Tenant {
   vendorServices   VendorService[]
   services         Service[]
   projects         Project[]
+  projectTasks     ProjectTask[]   @relation("TenantProjectTasks")
 }
 
 model TenantModule {
@@ -376,9 +385,11 @@ model User {
   createdTasks     Task[]          @relation("TaskCreator")
   taskComments     TaskComment[]
   notifications      Notification[]
-  managedProjects    Project[]       @relation("ProjectManager")
-  createdProjects    Project[]       @relation("ProjectCreator")
-  projectMemberships ProjectMember[]
+  managedProjects      Project[]       @relation("ProjectManager")
+  createdProjects      Project[]       @relation("ProjectCreator")
+  projectMemberships   ProjectMember[]
+  assignedProjectTasks ProjectTask[]   @relation("ProjectTaskAssignee")
+  reportedProjectTasks ProjectTask[]   @relation("ProjectTaskReporter")
 
   @@unique([tenantId, email])
   @@index([tenantId, isActive])
@@ -1231,6 +1242,7 @@ model Project {
   manager   User            @relation("ProjectManager", fields: [managerId], references: [id])
   createdBy User            @relation("ProjectCreator", fields: [createdById], references: [id])
   members   ProjectMember[]
+  tasks     ProjectTask[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1251,4 +1263,34 @@ model ProjectMember {
 
   @@unique([projectId, userId])
   @@index([userId])
+}
+
+model ProjectTask {
+  id          String            @id @default(uuid())
+  tenantId    String
+  projectId   String
+  title       String
+  description String?
+  status      ProjectTaskStatus @default(BACKLOG)
+  priority    ProjectPriority   @default(MEDIUM)
+  position    Int               @default(0)
+  assigneeId  String?
+  reporterId  String
+  startDate   DateTime?
+  dueDate     DateTime?
+  completedAt DateTime?
+  tags        String[]
+  notes       String?
+
+  tenant   Tenant  @relation("TenantProjectTasks", fields: [tenantId], references: [id], onDelete: Cascade)
+  project  Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee User?   @relation("ProjectTaskAssignee", fields: [assigneeId], references: [id])
+  reporter User    @relation("ProjectTaskReporter", fields: [reporterId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([tenantId])
+  @@index([assigneeId])
 }
