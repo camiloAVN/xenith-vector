@@ -26,6 +26,7 @@ import {
   ArrowRightLeft,
   Zap,
   UserCog,
+  FolderKanban,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/providers/auth-provider';
@@ -43,6 +44,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Calendar,
   CheckSquare,
   BarChart3,
+  FolderKanban,
 };
 
 function TasksNavGroup({ currentPath, onNavigate }: { currentPath: string; onNavigate?: () => void }) {
@@ -203,6 +205,31 @@ function ReportsNavGroup({
   );
 }
 
+function ProyectosNavGroup({ currentPath, onNavigate }: { currentPath: string; onNavigate?: () => void }) {
+  const active = currentPath.startsWith('/proyectos');
+  const [open, setOpen] = useState(active);
+  return (
+    <div>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+          active ? 'bg-indigo-500/20 text-indigo-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+        }`}
+      >
+        <FolderKanban size={18} />
+        <span className="flex-1 text-left">Proyectos</span>
+        <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-1 space-y-0.5">
+          <NavItem href="/proyectos" icon={FolderKanban} label="Todos los proyectos" currentPath={currentPath} onClick={onNavigate} indent />
+          <NavItem href="/proyectos/mis" icon={FolderKanban} label="Mis proyectos" currentPath={currentPath} onClick={onNavigate} indent />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const { themeConfig } = useTheme();
@@ -216,6 +243,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const hasTasks = canViewModule(user?.modules ?? [], modulePerms, 'tasks');
   const hasReports = canViewModule(user?.modules ?? [], modulePerms, 'reports');
   const hasQuotes = canViewModule(user?.modules ?? [], modulePerms, 'quotes');
+  const hasProyectos = canViewModule(user?.modules ?? [], modulePerms, 'proyectos');
   const activeModules = getActiveModules(user?.modules ?? []).filter(
     (mod) => canViewModule(user?.modules ?? [], modulePerms, mod.slug),
   );
@@ -245,7 +273,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               mod.slug !== 'crm' &&
               mod.slug !== 'inventory' &&
               mod.slug !== 'tasks' &&
-              mod.slug !== 'reports',
+              mod.slug !== 'reports' &&
+              mod.slug !== 'proyectos',
           )
           .map((mod) => {
             const Icon = ICON_MAP[mod.icon] ?? Home;
@@ -262,6 +291,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           })}
 
         {hasTasks && <TasksNavGroup currentPath={pathname} onNavigate={closeSidebar} />}
+        {hasProyectos && <ProyectosNavGroup currentPath={pathname} onNavigate={closeSidebar} />}
 
         {hasReports && (
           <ReportsNavGroup

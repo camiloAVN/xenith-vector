@@ -378,7 +378,51 @@ export const MODULE_CATALOG: ModuleCatalogItem[] = [
   { slug: 'reports', name: 'Reportes', description: 'Dashboards y analytics', icon: 'BarChart3', route: '/reports', dependencies: [] },
   { slug: 'terceros', name: 'Terceros', description: 'Proveedores y servicios externos', icon: 'Handshake', route: '/terceros', dependencies: [] },
   { slug: 'servicios', name: 'Servicios', description: 'Catálogo de servicios propios', icon: 'Briefcase', route: '/servicios', dependencies: [] },
+  { slug: 'proyectos', name: 'Proyectos', description: 'Gestión de proyectos y equipos', icon: 'FolderKanban', route: '/proyectos', dependencies: [] },
 ];
+
+// ─── Projects ─────────────────────────────────────────────────────────────────
+
+export interface ProjectMember {
+  id: string;
+  projectId: string;
+  userId: string;
+  role: 'MANAGER' | 'MEMBER';
+  joinedAt: string;
+  user: { id: string; firstName: string; lastName: string; avatarUrl: string | null; email: string };
+}
+
+export interface Project {
+  id: string;
+  tenantId: string;
+  title: string;
+  description: string | null;
+  status: 'PLANNING' | 'IN_PROGRESS' | 'ON_HOLD' | 'COMPLETED' | 'CANCELLED';
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  budget: number | null;
+  budgetSpent: number | null;
+  startDate: string | null;
+  dueDate: string | null;
+  completedAt: string | null;
+  color: string | null;
+  tags: string[];
+  notes: string | null;
+  managerId: string;
+  manager: { id: string; firstName: string; lastName: string; avatarUrl: string | null };
+  createdById: string;
+  createdBy: { id: string; firstName: string; lastName: string };
+  members: ProjectMember[];
+  _count: { members: number };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectStats {
+  total: number;
+  byStatus: Record<string, number>;
+  byPriority: Record<string, number>;
+  overdue: number;
+}
 
 // ─── Email ────────────────────────────────────────────────────────────────────
 

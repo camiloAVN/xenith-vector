@@ -23,6 +23,28 @@ enum TenantStatus {
   TRIAL
 }
 
+// ─── Projects enums ──────────────────────────────────────────────────────────
+
+enum ProjectStatus {
+  PLANNING
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum ProjectPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ProjectMemberRole {
+  MANAGER
+  MEMBER
+}
+
 // ─── Inventory enums ─────────────────────────────────────────────────────────
 
 enum StockItemStatus {
@@ -297,6 +319,7 @@ model Tenant {
   vendors          Vendor[]
   vendorServices   VendorService[]
   services         Service[]
+  projects         Project[]
 }
 
 model TenantModule {
@@ -352,7 +375,10 @@ model User {
   assignedTasks    Task[]          @relation("TaskAssignee")
   createdTasks     Task[]          @relation("TaskCreator")
   taskComments     TaskComment[]
-  notifications    Notification[]
+  notifications      Notification[]
+  managedProjects    Project[]       @relation("ProjectManager")
+  createdProjects    Project[]       @relation("ProjectCreator")
+  projectMemberships ProjectMember[]
 
   @@unique([tenantId, email])
   @@index([tenantId, isActive])
@@ -1179,4 +1205,50 @@ model Service {
 
   @@index([tenantId, isActive])
   @@index([tenantId, category])
+}
+
+// ─── Projects models ──────────────────────────────────────────────────────────
+
+model Project {
+  id          String          @id @default(uuid())
+  tenantId    String
+  title       String
+  description String?
+  status      ProjectStatus   @default(PLANNING)
+  priority    ProjectPriority @default(MEDIUM)
+  budget      Decimal?        @db.Decimal(15, 2)
+  budgetSpent Decimal?        @db.Decimal(15, 2)
+  startDate   DateTime?
+  dueDate     DateTime?
+  completedAt DateTime?
+  color       String?
+  tags        String[]
+  notes       String?
+  managerId   String
+  createdById String
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  manager   User            @relation("ProjectManager", fields: [managerId], references: [id])
+  createdBy User            @relation("ProjectCreator", fields: [createdById], references: [id])
+  members   ProjectMember[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+}
+
+model ProjectMember {
+  id        String            @id @default(uuid())
+  projectId String
+  userId    String
+  role      ProjectMemberRole @default(MEMBER)
+  joinedAt  DateTime          @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@unique([projectId, userId])
+  @@index([userId])
 }

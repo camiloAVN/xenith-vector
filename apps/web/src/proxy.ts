@@ -24,6 +24,7 @@ const APP_PATHS = [
   '/servicios',
   '/upgrade',
   '/notifications',
+  '/proyectos',
 ];
 
 function decodeJwtPayload(token: string): { isSuperAdmin?: boolean; hasPaid?: boolean; exp?: number } | null {
