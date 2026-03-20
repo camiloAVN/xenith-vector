@@ -256,6 +256,7 @@ model Tenant {
   slug      String       @unique
   plan      TenantPlan   @default(STARTER)
   status    TenantStatus @default(TRIAL)
+  hasPaid   Boolean      @default(false)
   logoUrl   String?
   settings  Json         @default("{}")
   createdAt DateTime     @default(now())

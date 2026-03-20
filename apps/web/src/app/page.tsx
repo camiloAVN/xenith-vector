@@ -43,7 +43,7 @@ function Navbar() {
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 20);
-      const sections = ['contacto', 'servicios', 'inicio'];
+      const sections = ['contacto', 'planes', 'servicios', 'inicio'];
       for (const id of sections) {
         const el = document.getElementById(id);
         if (el && window.scrollY >= el.offsetTop - 100) {
@@ -64,6 +64,7 @@ function Navbar() {
   const navLinks = [
     { id: 'inicio', label: 'Inicio' },
     { id: 'servicios', label: 'Servicios' },
+    { id: 'planes', label: 'Planes' },
     { id: 'contacto', label: 'Contacto' },
   ];
 
@@ -110,7 +111,7 @@ function Navbar() {
             Ingresar
           </Link>
           <Link
-            href="/login"
+            href="/plans"
             className="flex items-center gap-1.5 rounded-xl bg-[#6366f1] px-5 py-2 text-sm font-semibold text-white transition-all hover:bg-[#4f46e5] hover:shadow-lg hover:shadow-[#6366f1]/25"
           >
             Comenzar gratis
@@ -152,7 +153,7 @@ function Navbar() {
                 Ingresar
               </Link>
               <Link
-                href="/login"
+                href="/plans"
                 className="flex items-center justify-center gap-1.5 rounded-xl bg-[#6366f1] px-4 py-2.5 text-sm font-semibold text-white"
               >
                 Comenzar gratis <ArrowRight size={14} />
@@ -306,7 +307,7 @@ function HeroSection() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href="/login"
+                href="/plans"
                 className="flex items-center gap-2 rounded-xl bg-[#6366f1] px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-[#6366f1]/30 transition-all hover:bg-[#4f46e5] hover:shadow-xl hover:shadow-[#6366f1]/40 hover:-translate-y-0.5"
               >
                 Comenzar gratis
@@ -518,12 +519,208 @@ function ServicesSection() {
         {/* CTA */}
         <div className="mt-16 flex justify-center">
           <Link
-            href="/login"
+            href="/plans"
             className="flex items-center gap-2 rounded-xl bg-[#0f172a] px-8 py-4 text-base font-semibold text-white transition-all hover:bg-[#1e293b] hover:shadow-xl hover:-translate-y-0.5"
           >
-            Explorar la plataforma
+            Ver planes y precios
             <ArrowRight size={16} />
           </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Pricing ──────────────────────────────────────────────────────────────────
+
+const PLANS = [
+  {
+    slug: 'STARTER',
+    name: 'Starter',
+    tagline: 'Para empezar',
+    price: '—',
+    color: '#6366f1',
+    bg: '#eef2ff',
+    badge: null,
+    features: [
+      'Hasta 2 usuarios',
+      'CRM básico',
+      'Inventario esencial',
+      'Cotizaciones',
+      'Soporte por email',
+    ],
+  },
+  {
+    slug: 'BUSINESS',
+    name: 'Business',
+    tagline: 'Para equipos',
+    price: '—',
+    color: '#0ea5e9',
+    bg: '#f0f9ff',
+    badge: 'Popular',
+    features: [
+      'Hasta 10 usuarios',
+      'CRM completo + pipeline',
+      'Inventario + RFID',
+      'Cotizaciones e Invoices',
+      'Calendario y Tareas',
+      'Soporte prioritario',
+    ],
+  },
+  {
+    slug: 'AUDIOVISUAL_PRO',
+    name: 'Audiovisual Pro',
+    tagline: 'Producción y eventos AV',
+    price: '—',
+    color: '#8b5cf6',
+    bg: '#f5f3ff',
+    badge: null,
+    features: [
+      'Usuarios ilimitados',
+      'Todo en Business',
+      'Gestión de equipos AV',
+      'Checkout RFID avanzado',
+      'Reportes de producción',
+      'Gestión de proveedores',
+    ],
+  },
+  {
+    slug: 'WEDDING_SUITE',
+    name: 'Wedding Suite',
+    tagline: 'Bodas y eventos sociales',
+    price: '—',
+    color: '#ec4899',
+    bg: '#fdf2f8',
+    badge: null,
+    features: [
+      'Usuarios ilimitados',
+      'Todo en Business',
+      'CRM para parejas y familias',
+      'Timeline de boda',
+      'Cotizaciones personalizadas',
+      'Gestión de proveedores',
+    ],
+  },
+  {
+    slug: 'ENTERPRISE',
+    name: 'Enterprise',
+    tagline: 'Para grandes operaciones',
+    price: 'A medida',
+    color: '#f59e0b',
+    bg: '#fffbeb',
+    badge: 'Personalizado',
+    features: [
+      'Usuarios ilimitados',
+      'Todos los módulos',
+      'SLA garantizado',
+      'Onboarding dedicado',
+      'Integración a medida',
+      'Soporte 24/7',
+    ],
+  },
+];
+
+function PricingSection() {
+  return (
+    <section id="planes" className="bg-[#ffffff] py-24 lg:py-32">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        {/* Header */}
+        <div className="mx-auto max-w-2xl text-center">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#e0e7ff] bg-[#eef2ff] px-4 py-1.5">
+            <span className="text-xs font-semibold text-[#6366f1]">7 días gratis en todos los planes</span>
+          </div>
+          <h2 className="text-4xl font-black tracking-tight text-[#0f172a] lg:text-5xl">
+            Planes para cada
+            <br />
+            <span className="text-[#6366f1]">tipo de negocio</span>
+          </h2>
+          <p className="mt-4 text-lg text-[#475569]">
+            Empieza con una prueba gratuita de <strong>7 días</strong> sin tarjeta de crédito.
+            Elige el plan que mejor se adapte a tu operación.
+          </p>
+        </div>
+
+        {/* Cards */}
+        <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {PLANS.map((plan) => (
+            <div
+              key={plan.slug}
+              className="relative flex flex-col rounded-2xl border border-[#e2e8f0] bg-[#ffffff] p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+            >
+              {plan.badge && (
+                <div
+                  className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-bold text-white shadow-sm"
+                  style={{ background: plan.color }}
+                >
+                  {plan.badge}
+                </div>
+              )}
+
+              {/* Icon circle */}
+              <div
+                className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl"
+                style={{ background: plan.bg }}
+              >
+                <div className="h-4 w-4 rounded-full" style={{ background: plan.color }} />
+              </div>
+
+              <h3 className="text-lg font-bold text-[#0f172a]">{plan.name}</h3>
+              <p className="mt-0.5 text-xs text-[#64748b]">{plan.tagline}</p>
+
+              <div className="my-4 border-t border-[#f1f5f9]" />
+
+              <p className="text-2xl font-black text-[#0f172a]">
+                {plan.price === 'A medida' ? (
+                  <span>A medida</span>
+                ) : (
+                  <span className="text-[#94a3b8]">Por definir</span>
+                )}
+              </p>
+              <p className="mt-0.5 text-[10px] text-[#94a3b8]">precios próximamente</p>
+
+              <ul className="mt-4 flex-1 space-y-2">
+                {plan.features.map((f) => (
+                  <li key={f} className="flex items-start gap-2">
+                    <div
+                      className="mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full"
+                      style={{ background: plan.bg }}
+                    >
+                      <Check size={9} style={{ color: plan.color }} strokeWidth={3} />
+                    </div>
+                    <span className="text-xs text-[#475569]">{f}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                href={`/register?plan=${plan.slug}`}
+                className="mt-6 flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold transition-all hover:-translate-y-0.5"
+                style={{
+                  background: plan.color,
+                  color: '#ffffff',
+                  boxShadow: `0 4px 14px ${plan.color}30`,
+                }}
+              >
+                Comenzar gratis
+                <ArrowRight size={13} />
+              </Link>
+              <p className="mt-2 text-center text-[10px] text-[#94a3b8]">7 días de prueba · Sin tarjeta</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Bottom note */}
+        <div className="mt-14 rounded-2xl border border-[#e0e7ff] bg-[#eef2ff] p-6 text-center">
+          <p className="text-sm font-semibold text-[#4338ca]">
+            ¿Necesitas algo diferente?{' '}
+            <button
+              onClick={() => document.getElementById('contacto')?.scrollIntoView({ behavior: 'smooth' })}
+              className="underline underline-offset-2 hover:text-[#6366f1]"
+            >
+              Contáctanos
+            </button>{' '}
+            para una solución personalizada.
+          </p>
         </div>
       </div>
     </section>
@@ -755,6 +952,7 @@ function Footer() {
               {[
                 { label: 'Inicio', id: 'inicio' },
                 { label: 'Servicios', id: 'servicios' },
+                { label: 'Planes', id: 'planes' },
                 { label: 'Contacto', id: 'contacto' },
               ].map((item) => (
                 <li key={item.id}>
@@ -840,6 +1038,7 @@ export default function LandingPage() {
       <HeroSection />
       <StatsBar />
       <ServicesSection />
+      <PricingSection />
       <ContactSection />
       <Footer />
     </div>

@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ChevronLeft } from 'lucide-react';
 import { useAuth } from '@/providers/auth-provider';
 
 export default function LoginPage() {
@@ -18,12 +20,16 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const { isSuperAdmin } = await login({
+      const { isSuperAdmin, hasPaid } = await login({
         email,
         password,
         tenantSlug: tenantSlug.trim() || undefined,
       });
-      router.push(isSuperAdmin ? '/admin' : '/dashboard');
+      if (!hasPaid && !isSuperAdmin) {
+        router.push('/payment');
+      } else {
+        router.push(isSuperAdmin ? '/admin' : '/dashboard');
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('Too Many Requests') || msg.includes('HTTP 429')) {
@@ -40,6 +46,13 @@ export default function LoginPage() {
 
   return (
     <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
+      <Link
+        href="/"
+        className="mb-5 flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-600 transition-colors"
+      >
+        <ChevronLeft size={15} />
+        Volver al inicio
+      </Link>
       <h2 className="mb-6 text-xl font-semibold text-gray-900">Iniciar sesión</h2>
 
       {error && (

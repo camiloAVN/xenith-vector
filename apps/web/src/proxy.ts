@@ -1,9 +1,32 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-// '/' is the public landing page — must be accessible without authentication
-const PUBLIC_PATHS = ['/', '/login', '/register', '/forgot-password'];
+// Public paths accessible without authentication
+const PUBLIC_PATHS = ['/', '/login', '/plans', '/register', '/forgot-password'];
 
-function decodeJwtPayload(token: string): { isSuperAdmin?: boolean; exp?: number } | null {
+// Routes accessible only to logged-in users (with or without hasPaid)
+// /payment is for unpaid users — must be reachable after signup
+const AUTH_ONLY_PATHS = ['/payment'];
+
+// Protected app routes — require auth AND hasPaid
+const APP_PATHS = [
+  '/dashboard',
+  '/contacts',
+  '/inventory',
+  '/quotes',
+  '/invoices',
+  '/calendar',
+  '/tasks',
+  '/reports',
+  '/rfid',
+  '/email',
+  '/settings',
+  '/terceros',
+  '/servicios',
+  '/upgrade',
+  '/notifications',
+];
+
+function decodeJwtPayload(token: string): { isSuperAdmin?: boolean; hasPaid?: boolean; exp?: number } | null {
   try {
     const [, payload] = token.split('.');
     const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
@@ -24,29 +47,61 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get('access-token')?.value;
   const authenticated = token ? isTokenValid(token) : false;
+  const payload = token ? decodeJwtPayload(token) : null;
+
+  // hasPaid defaults to true for old tokens that don't have the field (backward compat)
+  const hasPaid = payload ? (payload.hasPaid !== false) : false;
+  const isSuperAdmin = payload?.isSuperAdmin ?? false;
 
   const isPublic = PUBLIC_PATHS.some((p) =>
     p === '/' ? pathname === '/' : pathname.startsWith(p),
   );
 
-  // Authenticated user hitting a public route → redirect away
+  // Authenticated users hitting public routes → redirect away
   if (isPublic && authenticated) {
-    const payload = token ? decodeJwtPayload(token) : null;
-    const destination = payload?.isSuperAdmin ? '/admin' : '/dashboard';
+    // Unpaid users can freely browse public pages (landing, plans, login, etc.)
+    // so they can change plan, logout, or reach the payment page
+    if (!hasPaid && !isSuperAdmin) {
+      return NextResponse.next();
+    }
+    const destination = isSuperAdmin ? '/admin' : '/dashboard';
     return NextResponse.redirect(new URL(destination, request.url));
   }
 
-  // Unauthenticated user hitting a protected route → /login
-  if (!isPublic && !authenticated) {
-    return NextResponse.redirect(new URL('/login', request.url));
+  // /payment — must be logged in
+  if (AUTH_ONLY_PATHS.some((p) => pathname.startsWith(p))) {
+    if (!authenticated) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+    return NextResponse.next();
   }
 
-  // Admin routes require super admin
-  if (pathname.startsWith('/admin') && authenticated) {
-    const payload = token ? decodeJwtPayload(token) : null;
-    if (!payload?.isSuperAdmin) {
+  // App routes — require auth AND hasPaid
+  const isAppPath = APP_PATHS.some((p) => pathname.startsWith(p));
+  if (isAppPath) {
+    if (!authenticated) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+    if (!hasPaid && !isSuperAdmin) {
+      return NextResponse.redirect(new URL('/payment', request.url));
+    }
+    return NextResponse.next();
+  }
+
+  // Admin routes — require super admin
+  if (pathname.startsWith('/admin')) {
+    if (!authenticated) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+    if (!isSuperAdmin) {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
+    return NextResponse.next();
+  }
+
+  // Unauthenticated user hitting any other protected route → /login
+  if (!isPublic && !authenticated) {
+    return NextResponse.redirect(new URL('/login', request.url));
   }
 
   return NextResponse.next();

@@ -38,6 +38,7 @@ export interface JwtPayload {
   role: string;
   isSuperAdmin: boolean;
   isOwner: boolean;
+  hasPaid: boolean;
   modules: string[];
   modulePermissions: Record<string, { view: boolean; edit: boolean }>;
 }

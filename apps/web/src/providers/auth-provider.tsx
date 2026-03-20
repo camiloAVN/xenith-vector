@@ -42,7 +42,7 @@ interface AuthContextValue {
   user: JwtPayload | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (payload: LoginPayload) => Promise<{ isSuperAdmin: boolean }>;
+  login: (payload: LoginPayload) => Promise<{ isSuperAdmin: boolean; hasPaid: boolean }>;
   logout: () => Promise<void>;
   refreshAuth: () => void;
 }
@@ -75,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (res.user.theme) {
       setTheme(res.user.theme as ThemeId);
     }
-    return { isSuperAdmin: res.user.isSuperAdmin };
+    return { isSuperAdmin: res.user.isSuperAdmin, hasPaid: decoded?.hasPaid ?? true };
   }, [setTheme]);
 
   const logout = useCallback(async () => {
