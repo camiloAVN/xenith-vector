@@ -374,7 +374,7 @@ export const MODULE_CATALOG: ModuleCatalogItem[] = [
   { slug: 'invoices', name: 'Facturación', description: 'Facturas y tracking de pagos', icon: 'Receipt', route: '/invoices', dependencies: ['quotes'] },
   { slug: 'email', name: 'Correos', description: 'Campañas de email y seguimiento', icon: 'Mail', route: '/email', dependencies: ['crm'] },
   { slug: 'calendar', name: 'Calendario', description: 'Eventos, reservas y timeline', icon: 'Calendar', route: '/calendar', dependencies: [] },
-  { slug: 'tasks', name: 'Tareas', description: 'Tableros Kanban y checklists', icon: 'CheckSquare', route: '/tasks', dependencies: [] },
+
   { slug: 'reports', name: 'Reportes', description: 'Dashboards y analytics', icon: 'BarChart3', route: '/reports', dependencies: [] },
   { slug: 'terceros', name: 'Terceros', description: 'Proveedores y servicios externos', icon: 'Handshake', route: '/terceros', dependencies: [] },
   { slug: 'servicios', name: 'Servicios', description: 'Catálogo de servicios propios', icon: 'Briefcase', route: '/servicios', dependencies: [] },
