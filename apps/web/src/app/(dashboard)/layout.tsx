@@ -27,6 +27,8 @@ import {
   Zap,
   UserCog,
   FolderKanban,
+  Boxes,
+  ClipboardList,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/providers/auth-provider';
@@ -45,6 +47,8 @@ const ICON_MAP: Record<string, LucideIcon> = {
   CheckSquare,
   BarChart3,
   FolderKanban,
+  Boxes,
+  ClipboardList,
 };
 
 
@@ -219,6 +223,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const hasReports = canViewModule(user?.modules ?? [], modulePerms, 'reports');
   const hasQuotes = canViewModule(user?.modules ?? [], modulePerms, 'quotes');
   const hasProyectos = canViewModule(user?.modules ?? [], modulePerms, 'proyectos');
+  const hasPaquetes = canViewModule(user?.modules ?? [], modulePerms, 'paquetes');
+  const hasChecklist = canViewModule(user?.modules ?? [], modulePerms, 'checklist');
   const activeModules = getActiveModules(user?.modules ?? []).filter(
     (mod) => canViewModule(user?.modules ?? [], modulePerms, mod.slug),
   );
@@ -250,6 +256,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               mod.slug !== 'tasks' &&
               mod.slug !== 'reports' &&
               mod.slug !== 'proyectos' &&
+              mod.slug !== 'paquetes' &&
+              mod.slug !== 'checklist' &&
               mod.slug !== 'tasks',
           )
           .map((mod) => {
@@ -265,6 +273,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               />
             );
           })}
+
+        {hasPaquetes && (
+          <NavItem href="/paquetes" icon={Boxes} label="Paquetes" currentPath={pathname} onClick={closeSidebar} />
+        )}
+        {hasChecklist && (
+          <NavItem href="/checklist" icon={ClipboardList} label="Checklist" currentPath={pathname} onClick={closeSidebar} />
+        )}
 
         {hasProyectos && <ProyectosNavGroup currentPath={pathname} onNavigate={closeSidebar} />}
 

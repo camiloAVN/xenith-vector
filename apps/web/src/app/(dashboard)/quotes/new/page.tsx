@@ -4,27 +4,38 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiPost } from '@/lib/api-client';
 import { useContacts } from '@/modules/crm/hooks/use-contacts';
+import { useProjects } from '@/modules/projects/hooks/use-projects';
 import { FormField } from '@/components/ui/form-field';
+import { SearchSelect } from '@/components/ui/search-select';
 import { ModuleGate } from '@/components/module-gate';
+import { useAuth } from '@/providers/auth-provider';
+import { hasModule } from '@/lib/module-loader';
 
 export default function NewQuotePage() {
   const router = useRouter();
+  const { user } = useAuth();
+  const hasProyectos = hasModule(user?.modules ?? [], 'proyectos');
+
   const { data: contactsData } = useContacts({ page: 1 });
   const contacts = (contactsData?.data ?? []) as Array<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    company: { name: string } | null;
+    id: string; firstName: string; lastName: string; company: { name: string } | null;
   }>;
+  const { data: projects } = useProjects();
+
   const [title, setTitle] = useState('');
   const [contactId, setContactId] = useState('');
+  const [projectId, setProjectId] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
-      const quote = await apiPost<{ id: string }>('/quotes', { title, contactId });
+      const quote = await apiPost<{ id: string }>('/quotes', {
+        title,
+        contactId,
+        ...(projectId ? { projectId } : {}),
+      });
       router.push(`/quotes/${quote.id}`);
     } finally {
       setLoading(false);
@@ -46,21 +57,39 @@ export default function NewQuotePage() {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Cotización Boda Rodríguez - Audio y Video"
           />
-          <FormField
-            as="select"
-            label="Cliente"
-            required
-            value={contactId}
-            onChange={(e) => setContactId(e.target.value)}
-          >
-            <option value="">Seleccionar contacto...</option>
-            {contacts.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.firstName} {c.lastName}
-                {c.company ? ` — ${c.company.name}` : ''}
-              </option>
-            ))}
-          </FormField>
+
+          <div>
+            <label className="mb-1.5 block text-sm text-slate-400">
+              Cliente <span className="text-red-400">*</span>
+            </label>
+            <SearchSelect
+              value={contactId}
+              onChange={setContactId}
+              options={contacts.map((c) => ({
+                id: c.id,
+                label: `${c.firstName} ${c.lastName}`,
+                sublabel: c.company?.name,
+              }))}
+              placeholder="Buscar contacto..."
+            />
+          </div>
+
+          {hasProyectos && projects && projects.length > 0 && (
+            <div>
+              <label className="mb-1.5 block text-sm text-slate-400">Proyecto (opcional)</label>
+              <SearchSelect
+                value={projectId}
+                onChange={setProjectId}
+                options={projects.map((p) => ({
+                  id: p.id,
+                  label: p.title,
+                  sublabel: p.status,
+                }))}
+                placeholder="Asociar a un proyecto..."
+              />
+            </div>
+          )}
+
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"

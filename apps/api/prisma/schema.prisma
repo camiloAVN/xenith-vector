@@ -327,8 +327,12 @@ model Tenant {
   vendors          Vendor[]
   vendorServices   VendorService[]
   services         Service[]
+  packages         Package[]
+  packageItems     PackageItem[]
   projects         Project[]
   projectTasks     ProjectTask[]   @relation("TenantProjectTasks")
+  checklists       Checklist[]
+  checklistItems   ChecklistItem[]
 }
 
 model TenantModule {
@@ -390,6 +394,8 @@ model User {
   projectMemberships   ProjectMember[]
   assignedProjectTasks ProjectTask[]   @relation("ProjectTaskAssignee")
   reportedProjectTasks ProjectTask[]   @relation("ProjectTaskReporter")
+  createdPackages      Package[]       @relation("PackageCreator")
+  createdChecklists    Checklist[]     @relation("ChecklistCreator")
 
   @@unique([tenantId, email])
   @@index([tenantId, isActive])
@@ -606,10 +612,11 @@ model Product {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  category   Category?   @relation(fields: [categoryId], references: [id])
-  stockItems StockItem[]
-  quoteItems QuoteItem[]
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  stockItems   StockItem[]
+  quoteItems   QuoteItem[]
+  packageItems PackageItem[]
 
   @@unique([tenantId, sku])
   @@index([tenantId, categoryId])
@@ -760,6 +767,7 @@ model Quote {
   number          String
   contactId       String
   dealId          String?
+  projectId       String?
   title           String
   status          QuoteStatus @default(DRAFT)
   eventDate       DateTime?
@@ -784,14 +792,17 @@ model Quote {
   tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   contact   Contact     @relation(fields: [contactId], references: [id])
   deal      Deal?       @relation(fields: [dealId], references: [id])
+  project   Project?    @relation(fields: [projectId], references: [id])
   createdBy User        @relation("QuoteCreator", fields: [createdById], references: [id])
   items     QuoteItem[]
   invoice   Invoice?
   events    Event[]
+  checklist Checklist?
 
   @@unique([tenantId, number])
   @@index([tenantId, status])
   @@index([tenantId, contactId])
+  @@index([tenantId, projectId])
 }
 
 model QuoteItem {
@@ -1195,6 +1206,14 @@ enum ServiceCategory {
   OTRO
 }
 
+// ─── Packages enums ──────────────────────────────────────────────────────────
+
+enum PackageItemType {
+  PRODUCT
+  SERVICE
+  CUSTOM
+}
+
 // ─── Servicios models ─────────────────────────────────────────────────────────
 
 model Service {
@@ -1212,10 +1231,54 @@ model Service {
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  packageItems PackageItem[]
 
   @@index([tenantId, isActive])
   @@index([tenantId, category])
+}
+
+// ─── Packages models ──────────────────────────────────────────────────────────
+
+model Package {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  notes       String?
+  isActive    Boolean  @default(true)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdBy User          @relation("PackageCreator", fields: [createdById], references: [id])
+  items     PackageItem[]
+
+  @@index([tenantId, isActive])
+}
+
+model PackageItem {
+  id          String          @id @default(uuid())
+  packageId   String
+  tenantId    String
+  type        PackageItemType @default(CUSTOM)
+  productId   String?
+  serviceId   String?
+  description String
+  quantity    Int             @default(1)
+  days        Int?
+  unitPrice   Decimal         @db.Decimal(15, 2)
+  sortOrder   Int             @default(0)
+  createdAt   DateTime        @default(now())
+
+  package Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id])
+  service Service? @relation(fields: [serviceId], references: [id])
+
+  @@index([packageId, sortOrder])
+  @@index([tenantId])
 }
 
 // ─── Projects models ──────────────────────────────────────────────────────────
@@ -1238,11 +1301,13 @@ model Project {
   managerId   String
   createdById String
 
-  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  manager   User            @relation("ProjectManager", fields: [managerId], references: [id])
-  createdBy User            @relation("ProjectCreator", fields: [createdById], references: [id])
-  members   ProjectMember[]
-  tasks     ProjectTask[]
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  manager    User            @relation("ProjectManager", fields: [managerId], references: [id])
+  createdBy  User            @relation("ProjectCreator", fields: [createdById], references: [id])
+  members    ProjectMember[]
+  tasks      ProjectTask[]
+  quotes     Quote[]
+  checklists Checklist[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1293,4 +1358,49 @@ model ProjectTask {
   @@index([projectId])
   @@index([tenantId])
   @@index([assigneeId])
+}
+
+// ─── Checklist models ─────────────────────────────────────────────────────────
+
+model Checklist {
+  id            String    @id @default(uuid())
+  tenantId      String
+  quoteId       String    @unique
+  projectId     String?
+  title         String
+  eventDate     DateTime?
+  eventLocation String?
+  notes         String?
+  createdById   String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quote     Quote           @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  project   Project?        @relation(fields: [projectId], references: [id])
+  createdBy User            @relation("ChecklistCreator", fields: [createdById], references: [id])
+  items     ChecklistItem[]
+
+  @@index([tenantId, projectId])
+  @@index([tenantId, createdAt])
+}
+
+model ChecklistItem {
+  id          String   @id @default(uuid())
+  checklistId String
+  tenantId    String
+  type        String
+  description String
+  quantity    Int      @default(1)
+  days        Int?
+  notes       String?
+  isChecked   Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  checklist Checklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([checklistId, sortOrder])
+  @@index([tenantId])
 }

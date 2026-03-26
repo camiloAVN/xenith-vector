@@ -49,6 +49,10 @@ export class CreateQuoteDto {
   @IsUUID()
   dealId?: string;
 
+  @IsOptional()
+  @IsUUID()
+  projectId?: string;
+
   @IsString()
   title!: string;
 

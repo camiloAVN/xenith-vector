@@ -103,6 +103,15 @@ export class QuotesController {
     return this.svc.duplicate(id, tenantId, user.sub);
   }
 
+  @Post(':id/packages/:packageId')
+  addPackage(
+    @Param('id') id: string,
+    @Param('packageId') packageId: string,
+    @CurrentTenantId() tenantId: string,
+  ) {
+    return this.svc.addPackage(id, packageId, tenantId);
+  }
+
   @Delete(':id')
   remove(@Param('id') id: string, @CurrentTenantId() tenantId: string) {
     return this.svc.remove(id, tenantId);

@@ -6,6 +6,8 @@ const MODULE_DEPENDENCIES: Record<string, string[]> = {
   quotes: ['crm'],
   invoices: ['quotes'],
   email: ['crm'],
+  paquetes: ['quotes'],
+  checklist: ['quotes'],
 };
 
 const DATA_MODULES = ['crm', 'inventory', 'quotes', 'invoices'];

@@ -30,7 +30,12 @@ import { useAuth } from '@/providers/auth-provider';
 import { useToast } from '@/providers/toast-provider';
 import { hasModule } from '@/lib/module-loader';
 import { apiGet } from '@/lib/api-client';
-import type { QuoteItem, VendorService, Service } from '@xenith/shared-types';
+import type { QuoteItem, VendorService, Service, Package } from '@xenith/shared-types';
+import { useAddPackageToQuote, usePackages } from '@/modules/packages/hooks/use-packages';
+import { useCreateChecklistFromQuote, useChecklistByQuote } from '@/modules/checklist/hooks/use-checklist';
+import { useProjects } from '@/modules/projects/hooks/use-projects';
+import { SearchSelect } from '@/components/ui/search-select';
+import { Boxes, ClipboardList } from 'lucide-react';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -107,6 +112,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
   const [form, setForm] = useState({
     contactId: '',
     title: '',
+    projectId: '',
     eventDate: '',
     eventLocation: '',
     validUntil: '',
@@ -116,6 +122,19 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [saving, setSaving] = useState(false);
+  const [packageOpen, setPackageOpen] = useState(false);
+  const [selectedPackageId, setSelectedPackageId] = useState('');
+  const [checklistOpen, setChecklistOpen] = useState(false);
+
+  const hasPaquetes = hasModule(user?.modules ?? [], 'paquetes');
+  const hasChecklistModule = hasModule(user?.modules ?? [], 'checklist');
+  const hasProyectos = hasModule(user?.modules ?? [], 'proyectos');
+
+  const { data: packagesData } = usePackages({ isActive: 'true', page: 1 });
+  const { data: projects } = useProjects();
+  const { data: existingChecklist } = useChecklistByQuote(id);
+  const addPackageToQuote = useAddPackageToQuote(id);
+  const createChecklist = useCreateChecklistFromQuote(id);
 
   useEffect(() => {
     if (!quote) return;
@@ -125,6 +144,7 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
     setForm({
       contactId: quote.contactId,
       title: quote.title,
+      projectId: quote.projectId ?? '',
       eventDate: quote.eventDate ? quote.eventDate.split('T')[0] : '',
       eventLocation: quote.eventLocation ?? '',
       validUntil: quote.validUntil ? quote.validUntil.split('T')[0] : '',
@@ -277,6 +297,15 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
                 <Receipt size={14} /> Crear Factura
               </button>
             )}
+            {hasChecklistModule && (
+              <button
+                onClick={() => setChecklistOpen(true)}
+                className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-400 hover:bg-emerald-500/20"
+              >
+                <ClipboardList size={14} />
+                {existingChecklist ? 'Actualizar Checklist' : 'Guardar Checklist'}
+              </button>
+            )}
             <button
               onClick={() => duplicateQuote.mutate(id)}
               className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-400 hover:bg-white/5"
@@ -316,6 +345,17 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
                   value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 />
+                {hasProyectos && projects && projects.length > 0 && (
+                  <div>
+                    <label className="mb-1.5 block text-sm text-slate-400">Proyecto</label>
+                    <SearchSelect
+                      value={form.projectId}
+                      onChange={(v) => setForm((f) => ({ ...f, projectId: v }))}
+                      options={projects.map((p) => ({ id: p.id, label: p.title, sublabel: p.status }))}
+                      placeholder="Asociar a proyecto..."
+                    />
+                  </div>
+                )}
                 <FormField
                   label="Fecha del evento"
                   type="date"
@@ -360,6 +400,12 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
                       : '—'}
                   </span>
                 </div>
+                {quote.project && (
+                  <div>
+                    <span className="text-slate-400">Proyecto: </span>
+                    <span className="text-white">{(quote.project as { title: string }).title}</span>
+                  </div>
+                )}
                 {quote.eventDate && (
                   <div>
                     <span className="text-slate-400">Evento: </span>
@@ -395,7 +441,17 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
 
         {/* Items */}
         <div className="rounded-xl border border-white/10 bg-white/5 p-6">
-          <h2 className="mb-4 text-sm font-semibold text-slate-300">Ítems de la Cotización</h2>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-300">Ítems de la Cotización</h2>
+            {isEditable && hasPaquetes && (
+              <button
+                onClick={() => setPackageOpen(true)}
+                className="flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs text-indigo-400 hover:bg-indigo-500/20"
+              >
+                <Boxes size={13} /> Agregar Paquete
+              </button>
+            )}
+          </div>
           <QuoteItemEditor
             items={localItems}
             products={hasInventory ? products : []}
@@ -410,6 +466,135 @@ export default function QuoteDetailPage({ params }: { params: Promise<{ id: stri
           />
         </div>
       </div>
+
+      {/* Package selector modal */}
+      <Modal open={packageOpen} onClose={() => { setPackageOpen(false); setSelectedPackageId(''); }} title="Agregar Paquete a la Cotización">
+        <div className="space-y-4">
+          <p className="text-sm text-slate-400">
+            Selecciona un paquete para agregar todos sus ítems a la cotización.
+          </p>
+          {!packagesData?.data?.length ? (
+            <div className="rounded-xl border border-white/10 bg-white/5 py-8 text-center text-sm text-slate-400">
+              No hay paquetes activos disponibles.{' '}
+              <a href="/paquetes" className="text-indigo-400 hover:underline">
+                Crear paquete
+              </a>
+            </div>
+          ) : (
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              {(packagesData.data as Package[]).map((pkg) => {
+                const total = pkg.items.reduce(
+                  (s, item) => s + Number(item.unitPrice) * item.quantity * (item.days ?? 1),
+                  0,
+                );
+                return (
+                  <button
+                    key={pkg.id}
+                    type="button"
+                    onClick={() => setSelectedPackageId(pkg.id)}
+                    className={`w-full rounded-xl border p-3 text-left transition-colors ${
+                      selectedPackageId === pkg.id
+                        ? 'border-indigo-500 bg-indigo-500/10'
+                        : 'border-white/10 hover:border-white/20 hover:bg-white/5'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-medium text-white">{pkg.name}</p>
+                        {pkg.description && (
+                          <p className="mt-0.5 text-xs text-slate-400">{pkg.description}</p>
+                        )}
+                        <p className="mt-1 text-xs text-slate-500">
+                          {pkg._count.items} ítem{pkg._count.items !== 1 ? 's' : ''}
+                        </p>
+                      </div>
+                      <span className="text-sm font-semibold text-indigo-300">
+                        ${Math.round(total).toLocaleString('es-CO')}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              onClick={() => { setPackageOpen(false); setSelectedPackageId(''); }}
+              className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5"
+            >
+              Cancelar
+            </button>
+            <button
+              disabled={!selectedPackageId || addPackageToQuote.isPending}
+              onClick={async () => {
+                if (!selectedPackageId) return;
+                const updatedQuote = await addPackageToQuote.mutateAsync(selectedPackageId) as { items: QuoteItem[] };
+                if (updatedQuote?.items) {
+                  setLocalItems(updatedQuote.items.map(toLocal));
+                }
+                setPackageOpen(false);
+                setSelectedPackageId('');
+              }}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {addPackageToQuote.isPending ? 'Agregando...' : 'Agregar paquete'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Checklist confirmation modal */}
+      <Modal open={checklistOpen} onClose={() => setChecklistOpen(false)} title="Guardar Checklist de Evento">
+        <div className="space-y-4">
+          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+            <div className="flex items-start gap-3">
+              <ClipboardList size={20} className="mt-0.5 flex-shrink-0 text-emerald-400" />
+              <div className="text-sm text-slate-300">
+                <p className="font-medium text-white">
+                  {existingChecklist ? 'Actualizar Checklist' : 'Crear Checklist'}
+                </p>
+                <p className="mt-1 text-slate-400">
+                  Se generará un <strong className="text-slate-200">rider / checklist</strong> con todos los ítems
+                  guardados en esta cotización ({(quote?.items ?? []).length} ítems).
+                </p>
+                <ul className="mt-2 space-y-1 text-slate-400">
+                  <li>✓ Se incluirán descripción, tipo, cantidad y días</li>
+                  <li>✓ <strong className="text-slate-300">Sin precios</strong> — ideal para entregar al equipo técnico</li>
+                  <li>✓ Podrás marcar ítems como verificados durante el evento</li>
+                  <li>✓ Descargable en PDF con el formato de la empresa</li>
+                  {existingChecklist && (
+                    <li className="text-amber-400">⚠ El checklist existente será reemplazado con los ítems actuales</li>
+                  )}
+                </ul>
+                <p className="mt-3 text-xs text-amber-400">
+                  Asegúrate de guardar la cotización antes de generar el checklist.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => setChecklistOpen(false)}
+              className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={async () => {
+                const cl = await createChecklist.mutateAsync({}) as { id: string };
+                setChecklistOpen(false);
+                router.push(`/checklist/${cl.id}`);
+              }}
+              disabled={createChecklist.isPending}
+              className="flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+            >
+              <ClipboardList size={14} />
+              {createChecklist.isPending ? 'Generando...' : existingChecklist ? 'Actualizar Checklist' : 'Generar Checklist'}
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal open={rejectOpen} onClose={() => setRejectOpen(false)} title="Rechazar Cotización">
         <div className="space-y-4">

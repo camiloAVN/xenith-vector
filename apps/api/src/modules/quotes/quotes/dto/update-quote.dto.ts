@@ -10,6 +10,10 @@ export class UpdateQuoteDto {
   dealId?: string;
 
   @IsOptional()
+  @IsUUID()
+  projectId?: string;
+
+  @IsOptional()
   @IsString()
   title?: string;
 

@@ -8,6 +8,7 @@ import { Prisma, QuoteStatus } from '@prisma/client';
 const QUOTE_INCLUDE = {
   contact: { include: { company: true } },
   createdBy: { select: { firstName: true, lastName: true } },
+  project: { select: { id: true, title: true } },
   items: {
     include: {
       product: true,
@@ -88,6 +89,7 @@ export class QuotesService {
         number,
         contactId: dto.contactId,
         dealId: dto.dealId,
+        projectId: dto.projectId,
         title: dto.title,
         eventDate: dto.eventDate ? new Date(dto.eventDate) : undefined,
         eventLocation: dto.eventLocation,
@@ -192,6 +194,49 @@ export class QuotesService {
   async reorderItems(quoteId: string, itemIds: string[], tenantId: string) {
     await this.findById(quoteId, tenantId);
     await Promise.all(itemIds.map((id, i) => this.prisma.quoteItem.updateMany({ where: { id, quoteId }, data: { sortOrder: i } })));
+    return this.findById(quoteId, tenantId);
+  }
+
+  async addPackage(quoteId: string, packageId: string, tenantId: string) {
+    const quote = await this.findById(quoteId, tenantId);
+    if (quote.status !== QuoteStatus.DRAFT && quote.status !== QuoteStatus.REJECTED) {
+      throw new BadRequestException('Can only edit DRAFT or REJECTED quotes');
+    }
+
+    const pkg = await this.prisma.package.findFirst({
+      where: { id: packageId, tenantId, isActive: true },
+      include: { items: { orderBy: { sortOrder: 'asc' } } },
+    });
+    if (!pkg) throw new NotFoundException('Package not found');
+
+    const lastItem = await this.prisma.quoteItem.findFirst({
+      where: { quoteId },
+      orderBy: { sortOrder: 'desc' },
+    });
+    const baseOrder = lastItem ? lastItem.sortOrder + 1 : 0;
+
+    for (let idx = 0; idx < pkg.items.length; idx++) {
+      const item = pkg.items[idx];
+      const quoteItemType = item.type === 'PRODUCT' ? 'RENTAL' : 'SERVICE';
+      const total = this.calcItemTotal(item.quantity, Number(item.unitPrice), item.days ?? null, 0);
+      await this.prisma.quoteItem.create({
+        data: {
+          tenantId,
+          quoteId,
+          type: quoteItemType as any,
+          productId: item.type === 'PRODUCT' ? (item.productId ?? undefined) : undefined,
+          description: item.description,
+          quantity: item.quantity,
+          days: item.days ?? undefined,
+          unitPrice: item.unitPrice,
+          discount: 0,
+          total,
+          sortOrder: baseOrder + idx,
+        },
+      });
+    }
+
+    await this.recalculate(quoteId);
     return this.findById(quoteId, tenantId);
   }
 

@@ -251,6 +251,8 @@ export interface Quote {
   contactId: string;
   contact?: Contact;
   dealId: string | null;
+  projectId: string | null;
+  project?: { id: string; title: string } | null;
   status: string;
   eventDate: string | null;
   eventLocation: string | null;
@@ -379,6 +381,8 @@ export const MODULE_CATALOG: ModuleCatalogItem[] = [
   { slug: 'terceros', name: 'Terceros', description: 'Proveedores y servicios externos', icon: 'Handshake', route: '/terceros', dependencies: [] },
   { slug: 'servicios', name: 'Servicios', description: 'Catálogo de servicios propios', icon: 'Briefcase', route: '/servicios', dependencies: [] },
   { slug: 'proyectos', name: 'Proyectos', description: 'Gestión de proyectos y equipos', icon: 'FolderKanban', route: '/proyectos', dependencies: [] },
+  { slug: 'paquetes', name: 'Paquetes', description: 'Paquetes predeterminados de productos y servicios', icon: 'Boxes', route: '/paquetes', dependencies: ['quotes'] },
+  { slug: 'checklist', name: 'Checklist', description: 'Rider de eventos: listado de ítems por proyecto', icon: 'ClipboardList', route: '/checklist', dependencies: ['quotes'] },
 ];
 
 // ─── Projects ─────────────────────────────────────────────────────────────────
@@ -454,6 +458,81 @@ export interface ProjectTaskStats {
   byStatus: Record<string, number>;
   byPriority: Record<string, number>;
   overdue: number;
+}
+
+// ─── Packages ─────────────────────────────────────────────────────────────────
+
+export type PackageItemType = 'PRODUCT' | 'SERVICE' | 'CUSTOM';
+
+export interface PackageItem {
+  id: string;
+  packageId: string;
+  tenantId: string;
+  type: PackageItemType;
+  productId: string | null;
+  serviceId: string | null;
+  product: { id: string; name: string; sku: string; dailyRentalPrice: number | null } | null;
+  service: { id: string; name: string; category: string } | null;
+  description: string;
+  quantity: number;
+  days: number | null;
+  unitPrice: number;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface Package {
+  id: string;
+  tenantId: string;
+  name: string;
+  description: string | null;
+  notes: string | null;
+  isActive: boolean;
+  createdById: string;
+  createdBy: { id: string; firstName: string; lastName: string };
+  items: PackageItem[];
+  _count: { items: number };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PackageStats {
+  total: number;
+  active: number;
+}
+
+// ─── Checklist ────────────────────────────────────────────────────────────────
+
+export interface ChecklistItem {
+  id: string;
+  checklistId: string;
+  type: string;
+  description: string;
+  quantity: number;
+  days: number | null;
+  notes: string | null;
+  isChecked: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface Checklist {
+  id: string;
+  tenantId: string;
+  quoteId: string;
+  projectId: string | null;
+  title: string;
+  eventDate: string | null;
+  eventLocation: string | null;
+  notes: string | null;
+  createdById: string;
+  createdBy: { id: string; firstName: string; lastName: string };
+  quote: { id: string; number: string; title: string };
+  project: { id: string; title: string } | null;
+  items: ChecklistItem[];
+  _count: { items: number };
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ─── Email ────────────────────────────────────────────────────────────────────
