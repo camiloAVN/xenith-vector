@@ -333,6 +333,19 @@ model Tenant {
   projectTasks     ProjectTask[]   @relation("TenantProjectTasks")
   checklists       Checklist[]
   checklistItems   ChecklistItem[]
+  pdfTemplate      PdfTemplate?
+}
+
+model PdfTemplate {
+  id           String   @id @default(cuid())
+  tenantId     String   @unique
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  logoBase64   String?  @db.Text
+  primaryColor String   @default("#4F46E5")
+  companyName  String?
+  tagline      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model TenantModule {

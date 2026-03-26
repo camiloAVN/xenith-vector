@@ -2,6 +2,7 @@ import { Controller, Get, Post, Param, Body, Query, UseGuards, Res } from '@nest
 import { Response } from 'express';
 import { InvoicesService } from './invoices.service';
 import { PdfService } from '../pdf/pdf.service';
+import { PdfTemplateService } from '../../pdf-template/pdf-template.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { RecordPaymentDto } from './dto/record-payment.dto';
 import { ModuleGuard } from '../../../common/guards/module.guard';
@@ -17,6 +18,7 @@ export class InvoicesController {
   constructor(
     private readonly svc: InvoicesService,
     private readonly pdf: PdfService,
+    private readonly templateSvc: PdfTemplateService,
   ) {}
 
   @Get('stats')
@@ -36,8 +38,11 @@ export class InvoicesController {
 
   @Get(':id/pdf')
   async getPdf(@Param('id') id: string, @CurrentTenantId() tenantId: string, @Res() res: Response) {
-    const invoice = await this.svc.findById(id, tenantId);
-    const buffer = await this.pdf.generateInvoicePdf(invoice as any);
+    const [invoice, template] = await Promise.all([
+      this.svc.findById(id, tenantId),
+      this.templateSvc.findByTenant(tenantId),
+    ]);
+    const buffer = await this.pdf.generateInvoicePdf(invoice as any, template ?? undefined);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${invoice.number}.pdf"`);
     res.send(buffer);

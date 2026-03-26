@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import * as PDFDocument from 'pdfkit';
 
+export interface PdfTemplateConfig {
+  logoBase64?: string | null;
+  primaryColor?: string | null;
+  companyName?: string | null;
+  tagline?: string | null;
+}
+
 function formatCOP(amount: number): string {
   return `$${Math.round(amount).toLocaleString('es-CO')}`;
 }
@@ -10,8 +17,7 @@ function formatDate(date: string | Date | null | undefined): string {
   return new Date(date).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-const COLORS = {
-  primary: '#4F46E5',
+const BASE_COLORS = {
   dark: '#1E293B',
   gray: '#64748B',
   light: '#F1F5F9',
@@ -27,13 +33,37 @@ export class PdfService {
     return new Doc({ size: 'LETTER', margin: 50, bufferPages: true });
   }
 
-  private drawHeader(doc: PDFKit.PDFDocument, tenantName: string, docType: string, number: string): number {
+  private getColors(template?: PdfTemplateConfig) {
+    return { ...BASE_COLORS, primary: template?.primaryColor ?? '#4F46E5' };
+  }
+
+  private drawHeader(
+    doc: PDFKit.PDFDocument,
+    tenantName: string,
+    docType: string,
+    number: string,
+    template?: PdfTemplateConfig,
+  ): number {
+    const COLORS = this.getColors(template);
     const pageWidth = 612;
-    // Header background
     doc.rect(0, 0, pageWidth, 90).fill(COLORS.primary);
-    // Tenant name
-    doc.fontSize(22).fillColor(COLORS.white).font('Helvetica-Bold').text(tenantName, 50, 28, { width: 300 });
-    doc.fontSize(10).fillColor('rgba(255,255,255,0.8)').font('Helvetica').text('Sistema de Gestión', 50, 52);
+
+    // Logo or company name
+    if (template?.logoBase64) {
+      try {
+        const base64Data = template.logoBase64.replace(/^data:image\/[a-z+]+;base64,/, '');
+        const logoBuffer = Buffer.from(base64Data, 'base64');
+        doc.image(logoBuffer, 50, 12, { fit: [220, 66] });
+      } catch {
+        // fallback to text if image fails
+        doc.fontSize(22).fillColor(COLORS.white).font('Helvetica-Bold').text(tenantName, 50, 28, { width: 300 });
+        doc.fontSize(10).fillColor('rgba(255,255,255,0.8)').font('Helvetica').text(template?.tagline ?? 'Sistema de Gestión', 50, 52);
+      }
+    } else {
+      doc.fontSize(22).fillColor(COLORS.white).font('Helvetica-Bold').text(template?.companyName ?? tenantName, 50, 28, { width: 300 });
+      doc.fontSize(10).fillColor('rgba(255,255,255,0.8)').font('Helvetica').text(template?.tagline ?? 'Sistema de Gestión', 50, 52);
+    }
+
     // Doc type + number (right)
     doc.fontSize(20).fillColor(COLORS.white).font('Helvetica-Bold').text(docType, 350, 20, { width: 212, align: 'right' });
     doc.fontSize(14).fillColor('rgba(255,255,255,0.9)').font('Helvetica').text(number, 350, 44, { width: 212, align: 'right' });
@@ -41,15 +71,14 @@ export class PdfService {
     return 110;
   }
 
-  private drawInfoBox(doc: PDFKit.PDFDocument, y: number, left: { title: string; lines: string[] }, right: { title: string; lines: string[] }): number {
+  private drawInfoBox(doc: PDFKit.PDFDocument, y: number, left: { title: string; lines: string[] }, right: { title: string; lines: string[] }, template?: PdfTemplateConfig): number {
+    const COLORS = this.getColors(template);
     const boxH = Math.max(left.lines.length, right.lines.length) * 16 + 36;
-    // Left box
     doc.rect(50, y, 240, boxH).fill(COLORS.light);
     doc.fontSize(9).fillColor(COLORS.gray).font('Helvetica-Bold').text(left.title, 62, y + 10);
     left.lines.forEach((line, i) => {
       doc.fontSize(9).fillColor(COLORS.dark).font('Helvetica').text(line, 62, y + 24 + i * 15, { width: 218 });
     });
-    // Right box
     doc.rect(310, y, 252, boxH).fill(COLORS.light);
     doc.fontSize(9).fillColor(COLORS.gray).font('Helvetica-Bold').text(right.title, 322, y + 10);
     right.lines.forEach((line, i) => {
@@ -59,7 +88,8 @@ export class PdfService {
     return y + boxH + 20;
   }
 
-  private drawTableHeader(doc: PDFKit.PDFDocument, y: number): number {
+  private drawTableHeader(doc: PDFKit.PDFDocument, y: number, template?: PdfTemplateConfig): number {
+    const COLORS = this.getColors(template);
     doc.rect(50, y, 512, 24).fill(COLORS.primary);
     doc.fillColor(COLORS.white).fontSize(8).font('Helvetica-Bold');
     doc.text('#', 56, y + 8, { width: 20 });
@@ -73,7 +103,8 @@ export class PdfService {
     return y + 24;
   }
 
-  private drawTableRow(doc: PDFKit.PDFDocument, y: number, idx: number, item: any): number {
+  private drawTableRow(doc: PDFKit.PDFDocument, y: number, idx: number, item: any, template?: PdfTemplateConfig): number {
+    const COLORS = this.getColors(template);
     const bg = idx % 2 === 0 ? COLORS.white : COLORS.light;
     const typeLabels: Record<string, string> = { RENTAL: 'Renta', SERVICE: 'Servicio', SALE: 'Venta' };
     const rowH = 20;
@@ -89,7 +120,8 @@ export class PdfService {
     return y + rowH;
   }
 
-  private drawTotals(doc: PDFKit.PDFDocument, y: number, subtotal: number, discountAmount: number, taxPercent: number, taxAmount: number, total: number): number {
+  private drawTotals(doc: PDFKit.PDFDocument, y: number, subtotal: number, discountAmount: number, taxPercent: number, taxAmount: number, total: number, template?: PdfTemplateConfig): number {
+    const COLORS = this.getColors(template);
     y += 10;
     const draw = (label: string, value: string, bold = false) => {
       doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(bold ? 10 : 9);
@@ -102,7 +134,6 @@ export class PdfService {
     draw(`IVA (${taxPercent}%):`, formatCOP(taxAmount));
     doc.moveTo(350, y - 4).lineTo(562, y - 4).strokeColor(COLORS.border).lineWidth(1).stroke();
     y += 4;
-    // Total box
     doc.rect(350, y, 212, 32).fill(COLORS.primary);
     doc.fillColor(COLORS.white).font('Helvetica-Bold').fontSize(12);
     doc.text('TOTAL:', 358, y + 9, { width: 100 });
@@ -110,18 +141,18 @@ export class PdfService {
     return y + 50;
   }
 
-  async generateQuotePdf(quote: any): Promise<Buffer> {
+  async generateQuotePdf(quote: any, template?: PdfTemplateConfig): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       const doc = this.createDoc();
+      const COLORS = this.getColors(template);
       const buffers: Buffer[] = [];
       doc.on('data', (chunk: Buffer) => buffers.push(chunk));
       doc.on('end', () => resolve(Buffer.concat(buffers)));
       doc.on('error', reject);
 
-      const tenantName = 'Xenith Vector';
-      let y = this.drawHeader(doc, tenantName, 'COTIZACIÓN', quote.number);
+      const tenantName = quote.tenant?.name ?? 'Xenith Vector';
+      let y = this.drawHeader(doc, tenantName, 'COTIZACIÓN', quote.number, template);
 
-      // Info boxes
       const contactName = quote.contact ? `${quote.contact.firstName} ${quote.contact.lastName}` : '—';
       const companyName = quote.contact?.company?.name ?? '';
       const clientLines = [contactName, ...(companyName ? [companyName] : []), quote.contact?.email ?? '', quote.contact?.phone ?? ''].filter(Boolean);
@@ -131,29 +162,25 @@ export class PdfService {
         ...(quote.eventLocation ? [`Lugar: ${quote.eventLocation}`] : []),
         ...(quote.validUntil ? [`Válida hasta: ${formatDate(quote.validUntil)}`] : []),
       ];
-      y = this.drawInfoBox(doc, y, { title: 'CLIENTE', lines: clientLines }, { title: 'DETALLES', lines: detailLines });
+      y = this.drawInfoBox(doc, y, { title: 'CLIENTE', lines: clientLines }, { title: 'DETALLES', lines: detailLines }, template);
 
-      // Title
       doc.fontSize(13).fillColor(COLORS.dark).font('Helvetica-Bold').text(quote.title, 50, y, { width: 512 });
       y += 24;
 
-      // Table
-      y = this.drawTableHeader(doc, y);
+      y = this.drawTableHeader(doc, y, template);
       (quote.items ?? []).forEach((item: any, i: number) => {
-        if (y > 680) { doc.addPage(); y = 50; y = this.drawTableHeader(doc, y); }
-        y = this.drawTableRow(doc, y, i, item);
+        if (y > 680) { doc.addPage(); y = 50; y = this.drawTableHeader(doc, y, template); }
+        y = this.drawTableRow(doc, y, i, item, template);
       });
 
-      y = this.drawTotals(doc, y, Number(quote.subtotal), Number(quote.discountAmount), Number(quote.taxPercent), Number(quote.taxAmount), Number(quote.total));
+      y = this.drawTotals(doc, y, Number(quote.subtotal), Number(quote.discountAmount), Number(quote.taxPercent), Number(quote.taxAmount), Number(quote.total), template);
 
-      // Notes
       if (quote.notes) {
         y += 10;
         doc.fontSize(9).fillColor(COLORS.gray).font('Helvetica-Bold').text('NOTAS:', 50, y);
         doc.fillColor(COLORS.dark).font('Helvetica').fontSize(9).text(quote.notes, 50, y + 14, { width: 512 });
       }
 
-      // Footer
       const pageCount = (doc as any).bufferedPageRange().count;
       for (let i = 0; i < pageCount; i++) {
         doc.switchToPage(i);
@@ -167,16 +194,17 @@ export class PdfService {
     });
   }
 
-  async generateInvoicePdf(invoice: any): Promise<Buffer> {
+  async generateInvoicePdf(invoice: any, template?: PdfTemplateConfig): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       const doc = this.createDoc();
+      const COLORS = this.getColors(template);
       const buffers: Buffer[] = [];
       doc.on('data', (chunk: Buffer) => buffers.push(chunk));
       doc.on('end', () => resolve(Buffer.concat(buffers)));
       doc.on('error', reject);
 
-      const tenantName = 'Xenith Vector';
-      let y = this.drawHeader(doc, tenantName, 'FACTURA', invoice.number);
+      const tenantName = invoice.tenant?.name ?? 'Xenith Vector';
+      let y = this.drawHeader(doc, tenantName, 'FACTURA', invoice.number, template);
 
       const statusLabels: Record<string, string> = { DRAFT: 'Borrador', SENT: 'Enviada', PAID: 'Pagada', PARTIALLY_PAID: 'Parcialmente Pagada', OVERDUE: 'Vencida', CANCELLED: 'Cancelada' };
       const contactName = invoice.contact ? `${invoice.contact.firstName} ${invoice.contact.lastName}` : '—';
@@ -188,17 +216,16 @@ export class PdfService {
         `Estado: ${statusLabels[invoice.status] ?? invoice.status}`,
         ...(invoice.quote ? [`Cotización: ${invoice.quote.number}`] : []),
       ];
-      y = this.drawInfoBox(doc, y, { title: 'CLIENTE', lines: clientLines }, { title: 'DETALLES', lines: detailLines });
+      y = this.drawInfoBox(doc, y, { title: 'CLIENTE', lines: clientLines }, { title: 'DETALLES', lines: detailLines }, template);
 
-      y = this.drawTableHeader(doc, y);
+      y = this.drawTableHeader(doc, y, template);
       (invoice.items ?? []).forEach((item: any, i: number) => {
-        if (y > 680) { doc.addPage(); y = 50; y = this.drawTableHeader(doc, y); }
-        y = this.drawTableRow(doc, y, i, { ...item, type: 'SERVICE', days: null });
+        if (y > 680) { doc.addPage(); y = 50; y = this.drawTableHeader(doc, y, template); }
+        y = this.drawTableRow(doc, y, i, { ...item, type: 'SERVICE', days: null }, template);
       });
 
-      y = this.drawTotals(doc, y, Number(invoice.subtotal), Number(invoice.discountAmount), Number(invoice.taxPercent), Number(invoice.taxAmount), Number(invoice.total));
+      y = this.drawTotals(doc, y, Number(invoice.subtotal), Number(invoice.discountAmount), Number(invoice.taxPercent), Number(invoice.taxAmount), Number(invoice.total), template);
 
-      // Payments
       if (invoice.payments && invoice.payments.length > 0) {
         y += 10;
         doc.fontSize(10).fillColor(COLORS.dark).font('Helvetica-Bold').text('PAGOS REGISTRADOS', 50, y);
@@ -207,7 +234,7 @@ export class PdfService {
         invoice.payments.forEach((p: any) => {
           doc.fontSize(9).fillColor(COLORS.gray).font('Helvetica');
           doc.text(`${formatDate(p.paidAt)} · ${methodLabels[p.method] ?? p.method}${p.reference ? ` · Ref: ${p.reference}` : ''}`, 50, y, { width: 380 });
-          doc.fillColor(COLORS.green).font('Helvetica-Bold').text(formatCOP(Number(p.amount)), 432, y, { width: 130, align: 'right' });
+          doc.fillColor(BASE_COLORS.green).font('Helvetica-Bold').text(formatCOP(Number(p.amount)), 432, y, { width: 130, align: 'right' });
           y += 16;
         });
         const balance = Number(invoice.total) - Number(invoice.paidAmount);

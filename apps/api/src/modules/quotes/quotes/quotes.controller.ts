@@ -2,6 +2,7 @@ import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards, Re
 import { Response } from 'express';
 import { QuotesService } from './quotes.service';
 import { PdfService } from '../pdf/pdf.service';
+import { PdfTemplateService } from '../../pdf-template/pdf-template.service';
 import { CreateQuoteDto } from './dto/create-quote.dto';
 import { UpdateQuoteDto } from './dto/update-quote.dto';
 import { AddQuoteItemDto, RejectQuoteDto, ReorderItemsDto } from './dto/add-quote-item.dto';
@@ -18,6 +19,7 @@ export class QuotesController {
   constructor(
     private readonly svc: QuotesService,
     private readonly pdf: PdfService,
+    private readonly templateSvc: PdfTemplateService,
   ) {}
 
   @Get('stats')
@@ -46,8 +48,11 @@ export class QuotesController {
 
   @Get(':id/pdf')
   async getPdf(@Param('id') id: string, @CurrentTenantId() tenantId: string, @Res() res: Response) {
-    const quote = await this.svc.findById(id, tenantId);
-    const buffer = await this.pdf.generateQuotePdf(quote as any);
+    const [quote, template] = await Promise.all([
+      this.svc.findById(id, tenantId),
+      this.templateSvc.findByTenant(tenantId),
+    ]);
+    const buffer = await this.pdf.generateQuotePdf(quote as any, template ?? undefined);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${quote.number}.pdf"`);
     res.send(buffer);

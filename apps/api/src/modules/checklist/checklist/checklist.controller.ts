@@ -13,6 +13,7 @@ import {
 import type { Response } from 'express';
 import { ChecklistService } from './checklist.service';
 import { ChecklistPdfService } from '../pdf/checklist-pdf.service';
+import { PdfTemplateService } from '../../pdf-template/pdf-template.service';
 import { CreateChecklistFromQuoteDto, ToggleItemDto } from './dto/checklist.dto';
 import { ModuleGuard } from '../../../common/guards/module.guard';
 import { RequireModule } from '../../../common/decorators/require-module.decorator';
@@ -27,6 +28,7 @@ export class ChecklistController {
   constructor(
     private readonly svc: ChecklistService,
     private readonly pdf: ChecklistPdfService,
+    private readonly templateSvc: PdfTemplateService,
   ) {}
 
   @Get()
@@ -41,8 +43,11 @@ export class ChecklistController {
 
   @Get(':id/pdf')
   async getPdf(@Param('id') id: string, @CurrentTenantId() tenantId: string, @Res() res: Response) {
-    const checklist = await this.svc.findById(id, tenantId);
-    const buffer = await this.pdf.generateChecklistPdf(checklist);
+    const [checklist, template] = await Promise.all([
+      this.svc.findById(id, tenantId),
+      this.templateSvc.findByTenant(tenantId),
+    ]);
+    const buffer = await this.pdf.generateChecklistPdf(checklist, template ?? undefined);
     const filename = `checklist-${(checklist as any).quote?.number ?? id}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

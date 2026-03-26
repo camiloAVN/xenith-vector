@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import * as PDFDocument from 'pdfkit';
+import type { PdfTemplateConfig } from '../../quotes/pdf/pdf.service';
 
 function formatDate(date: string | Date | null | undefined): string {
   if (!date) return '—';
   return new Date(date).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-const COLORS = {
-  primary: '#4F46E5',
+const BASE_COLORS = {
   dark: '#1E293B',
   gray: '#64748B',
   light: '#F1F5F9',
@@ -23,7 +23,7 @@ export class ChecklistPdfService {
     return new Doc({ size: 'LETTER', margin: 50, bufferPages: true });
   }
 
-  async generateChecklistPdf(checklist: any): Promise<Buffer> {
+  async generateChecklistPdf(checklist: any, template?: PdfTemplateConfig): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       const doc = this.createDoc();
       const buffers: Buffer[] = [];
@@ -31,13 +31,29 @@ export class ChecklistPdfService {
       doc.on('end', () => resolve(Buffer.concat(buffers)));
       doc.on('error', reject);
 
+      const primaryColor = template?.primaryColor ?? '#4F46E5';
+      const COLORS = { ...BASE_COLORS, primary: primaryColor };
+
       const tenantName = checklist.quote?.tenant?.name ?? 'Xenith Vector';
       const pageWidth = 612;
 
       // ── Header ────────────────────────────────────────────────────────────
       doc.rect(0, 0, pageWidth, 90).fill(COLORS.primary);
-      doc.fontSize(22).fillColor(COLORS.white).font('Helvetica-Bold').text(tenantName, 50, 28, { width: 300 });
-      doc.fontSize(10).fillColor('rgba(255,255,255,0.8)').font('Helvetica').text('RIDER / CHECKLIST DE EVENTO', 50, 52);
+
+      if (template?.logoBase64) {
+        try {
+          const base64Data = template.logoBase64.replace(/^data:image\/[a-z+]+;base64,/, '');
+          const logoBuffer = Buffer.from(base64Data, 'base64');
+          doc.image(logoBuffer, 50, 12, { fit: [220, 66] });
+        } catch {
+          doc.fontSize(22).fillColor(COLORS.white).font('Helvetica-Bold').text(template?.companyName ?? tenantName, 50, 28, { width: 300 });
+          doc.fontSize(10).fillColor('rgba(255,255,255,0.8)').font('Helvetica').text(template?.tagline ?? 'RIDER / CHECKLIST DE EVENTO', 50, 52);
+        }
+      } else {
+        doc.fontSize(22).fillColor(COLORS.white).font('Helvetica-Bold').text(template?.companyName ?? tenantName, 50, 28, { width: 300 });
+        doc.fontSize(10).fillColor('rgba(255,255,255,0.8)').font('Helvetica').text(template?.tagline ?? 'RIDER / CHECKLIST DE EVENTO', 50, 52);
+      }
+
       doc.fontSize(14).fillColor(COLORS.white).font('Helvetica-Bold').text('CHECKLIST', 350, 24, { width: 212, align: 'right' });
       doc.fontSize(11).fillColor('rgba(255,255,255,0.9)').font('Helvetica').text(checklist.quote?.number ?? '', 350, 46, { width: 212, align: 'right' });
       doc.fillColor(COLORS.dark);
