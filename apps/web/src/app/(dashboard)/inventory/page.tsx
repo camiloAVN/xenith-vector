@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PackagePlus, LogOut, PackageCheck, AlertTriangle } from 'lucide-react';
+import { PackagePlus, LogOut, PackageCheck, AlertTriangle, ImageIcon, Camera, X } from 'lucide-react';
 import { useProducts, useProductStats } from '@/modules/inventory/hooks/use-products';
 import { useCategories } from '@/modules/inventory/hooks/use-categories';
 import { useBulkCreateStockItems } from '@/modules/inventory/hooks/use-stock-items';
@@ -21,50 +21,6 @@ import { Badge } from '@/components/ui/badge';
 import { ModuleGate } from '@/components/module-gate';
 import type { Product } from '@xenith/shared-types';
 
-const COLUMNS: Column<Product>[] = [
-  {
-    key: 'name',
-    header: 'Producto',
-    render: (p) => (
-      <div>
-        <p className="font-medium text-white">{p.name}</p>
-        <p className="text-xs text-slate-500">{p.sku}</p>
-      </div>
-    ),
-  },
-  { key: 'category', header: 'Categoría', render: (p) => p.category?.name ?? '—' },
-  {
-    key: 'dailyRentalPrice',
-    header: 'Renta/Día',
-    render: (p) => p.dailyRentalPrice ? `$${Number(p.dailyRentalPrice).toLocaleString('es-CO')}` : '—',
-  },
-  {
-    key: 'stock',
-    header: 'Stock',
-    render: (p) => {
-      const s = p.stock;
-      if (!s) return '—';
-      const low = s.available < p.minStock;
-      return (
-        <div className="flex items-center gap-2">
-          <span className={`font-medium ${low ? 'text-red-400' : 'text-emerald-400'}`}>{s.available}</span>
-          <span className="text-slate-500">/ {s.total}</span>
-          {low && <AlertTriangle size={13} className="text-red-400" />}
-        </div>
-      );
-    },
-  },
-  {
-    key: 'status',
-    header: 'Estado',
-    render: (p) => {
-      if (!p.stock) return '—';
-      const low = p.stock.available < p.minStock;
-      return <Badge variant={low ? 'danger' : 'success'}>{low ? 'Stock bajo' : 'OK'}</Badge>;
-    },
-  },
-];
-
 export default function InventoryPage() {
   const router = useRouter();
   const [search, setSearch] = useState('');
@@ -75,6 +31,7 @@ export default function InventoryPage() {
   const [checkinOpen, setCheckinOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [catManagerOpen, setCatManagerOpen] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const filters = { search, categoryId: categoryId ?? undefined, lowStock, page };
   const { data, isLoading } = useProducts(filters);
@@ -83,6 +40,68 @@ export default function InventoryPage() {
 
   const products = data?.data ?? [];
   const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.pageSize) : 1;
+
+  const columns: Column<Product>[] = [
+    {
+      key: 'image',
+      header: '',
+      render: (p) =>
+        p.imageUrl ? (
+          <button
+            onClick={(e) => { e.stopPropagation(); setLightboxUrl(p.imageUrl!); }}
+            className="block h-10 w-10 overflow-hidden rounded-lg border border-white/10 transition-colors hover:border-indigo-500/50"
+            title="Ver imagen"
+          >
+            <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
+          </button>
+        ) : (
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5">
+            <ImageIcon size={16} className="text-slate-700" />
+          </div>
+        ),
+    },
+    {
+      key: 'name',
+      header: 'Producto',
+      render: (p) => (
+        <div>
+          <p className="font-medium text-white">{p.name}</p>
+          <p className="text-xs text-slate-500">{p.sku}</p>
+        </div>
+      ),
+    },
+    { key: 'category', header: 'Categoría', render: (p) => p.category?.name ?? '—' },
+    {
+      key: 'dailyRentalPrice',
+      header: 'Renta/Día',
+      render: (p) => p.dailyRentalPrice ? `$${Number(p.dailyRentalPrice).toLocaleString('es-CO')}` : '—',
+    },
+    {
+      key: 'stock',
+      header: 'Stock',
+      render: (p) => {
+        const s = p.stock;
+        if (!s) return '—';
+        const low = s.available < p.minStock;
+        return (
+          <div className="flex items-center gap-2">
+            <span className={`font-medium ${low ? 'text-red-400' : 'text-emerald-400'}`}>{s.available}</span>
+            <span className="text-slate-500">/ {s.total}</span>
+            {low && <AlertTriangle size={13} className="text-red-400" />}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'status',
+      header: 'Estado',
+      render: (p) => {
+        if (!p.stock) return '—';
+        const low = p.stock.available < p.minStock;
+        return <Badge variant={low ? 'danger' : 'success'}>{low ? 'Stock bajo' : 'OK'}</Badge>;
+      },
+    },
+  ];
 
   return (
     <ModuleGate moduleSlug="inventory">
@@ -169,7 +188,7 @@ export default function InventoryPage() {
             </div>
 
             <DataTable
-              columns={COLUMNS}
+              columns={columns}
               data={products}
               isLoading={isLoading}
               keyField="id"
@@ -185,12 +204,42 @@ export default function InventoryPage() {
       <CheckinDialog open={checkinOpen} onClose={() => setCheckinOpen(false)} />
       <CreateProductModal open={createOpen} onClose={() => setCreateOpen(false)} filters={filters} />
       <CategoryManagerModal open={catManagerOpen} onClose={() => setCatManagerOpen(false)} />
+
+      {/* Lightbox */}
+      {lightboxUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm"
+          onClick={() => setLightboxUrl(null)}
+        >
+          <button
+            onClick={() => setLightboxUrl(null)}
+            className="absolute right-4 top-4 rounded-xl border border-white/10 bg-black/40 p-2 text-slate-300 hover:bg-white/10"
+          >
+            <X size={20} />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="Vista completa"
+            className="max-h-[90vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </ModuleGate>
   );
 }
 
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target?.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 function CreateProductModal({ open, onClose, filters }: { open: boolean; onClose: () => void; filters: object }) {
-  const [form, setForm] = useState({ sku: '', name: '', categoryId: '', dailyRentalPrice: '', replacementValue: '', minStock: '0', description: '' });
+  const [form, setForm] = useState({ sku: '', name: '', categoryId: '', dailyRentalPrice: '', replacementValue: '', minStock: '0', description: '', imageUrl: '' });
   const [createItems, setCreateItems] = useState(false);
   const [quantity, setQuantity] = useState('1');
   const [locationId, setLocationId] = useState('');
@@ -201,6 +250,13 @@ function CreateProductModal({ open, onClose, filters }: { open: boolean; onClose
 
   function set(field: string, value: string) {
     setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const base64 = await fileToBase64(file);
+    set('imageUrl', base64);
   }
 
   // flatten categories tree
@@ -223,6 +279,7 @@ function CreateProductModal({ open, onClose, filters }: { open: boolean; onClose
       replacementValue: form.replacementValue ? Number(form.replacementValue) : undefined,
       minStock: Number(form.minStock),
       description: form.description || undefined,
+      imageUrl: form.imageUrl || undefined,
     });
     if (createItems && product.id) {
       await bulkCreate.mutateAsync({ productId: product.id, quantity: Number(quantity), locationId: locationId || undefined });
@@ -245,6 +302,34 @@ function CreateProductModal({ open, onClose, filters }: { open: boolean; onClose
           <FormField label="Stock mínimo" type="number" value={form.minStock} onChange={(e) => set('minStock', e.target.value)} />
         </div>
         <FormField as="textarea" label="Descripción" value={form.description} onChange={(e) => set('description', e.target.value)} />
+
+        {/* Image upload */}
+        <div>
+          <label className="mb-1.5 block text-sm text-slate-400">Imagen del producto</label>
+          <div className="flex items-center gap-3">
+            {form.imageUrl ? (
+              <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl border border-white/10">
+                <img src={form.imageUrl} alt="Preview" className="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => set('imageUrl', '')}
+                  className="absolute right-0.5 top-0.5 rounded-md bg-black/60 p-0.5 text-white hover:bg-black/80"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            ) : (
+              <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/5">
+                <ImageIcon size={20} className="text-slate-600" />
+              </div>
+            )}
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-200">
+              <Camera size={15} />
+              {form.imageUrl ? 'Cambiar imagen' : 'Seleccionar imagen'}
+              <input type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
+            </label>
+          </div>
+        </div>
 
         <div className="rounded-xl border border-white/10 bg-white/3 p-4">
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-300">

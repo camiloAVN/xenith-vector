@@ -6,7 +6,14 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { TenantGuard } from './common/guards/tenant.guard';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
+
+  // Increase body size limit to 10MB to support base64-encoded product images
+  const express = app.getHttpAdapter().getInstance();
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const bodyParser = require('body-parser');
+  express.use(bodyParser.json({ limit: '10mb' }));
+  express.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
 
   // Trust reverse proxies (Railway, Heroku, nginx) for correct client IP detection
   app.getHttpAdapter().getInstance().set('trust proxy', 1);

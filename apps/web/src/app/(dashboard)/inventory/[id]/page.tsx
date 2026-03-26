@@ -2,7 +2,9 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, Plus, Camera, ImageIcon, X } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { apiPatch } from '@/lib/api-client';
 import { useProduct } from '@/modules/inventory/hooks/use-products';
 import { useStockItems, useBulkCreateStockItems } from '@/modules/inventory/hooks/use-stock-items';
 import { useMovements } from '@/modules/inventory/hooks/use-movements';
@@ -51,6 +53,15 @@ const MOVEMENT_COLUMNS: Column<StockMovement>[] = [
   { key: 'eventReference', header: 'Referencia', render: (m) => m.eventReference ?? '—' },
 ];
 
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target?.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [tab, setTab] = useState<'items' | 'movements'>('items');
@@ -58,6 +69,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const [addOpen, setAddOpen] = useState(false);
   const [qty, setQty] = useState('1');
   const [locationId, setLocationId] = useState('');
+  const [newImage, setNewImage] = useState<string | null>(null);
+  const [savingImage, setSavingImage] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+
+  const queryClient = useQueryClient();
 
   const { data: product, isLoading } = useProduct(id);
   const { data: itemsData } = useStockItems({ productId: id, status: statusFilter || undefined });
@@ -74,6 +90,25 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     setAddOpen(false);
     setQty('1');
     setLocationId('');
+  }
+
+  async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const base64 = await fileToBase64(file);
+    setNewImage(base64);
+  }
+
+  async function handleSaveImage() {
+    if (!newImage) return;
+    setSavingImage(true);
+    try {
+      await apiPatch(`/products/${id}`, { imageUrl: newImage });
+      await queryClient.invalidateQueries({ queryKey: ['products'] });
+      setNewImage(null);
+    } finally {
+      setSavingImage(false);
+    }
   }
 
   if (isLoading) return (
@@ -96,6 +131,48 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             <p className="mt-0.5 text-sm text-slate-400">SKU: {product.sku} · {product.category?.name ?? 'Sin categoría'}</p>
           </div>
           <Badge variant={product.isActive ? 'success' : 'danger'}>{product.isActive ? 'Activo' : 'Inactivo'}</Badge>
+        </div>
+
+        {/* Image section */}
+        <div className="flex items-center gap-4 rounded-xl border border-white/10 bg-white/5 p-4">
+          {(newImage ?? product.imageUrl) ? (
+            <button
+              onClick={() => setLightboxUrl(newImage ?? product.imageUrl!)}
+              className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl border border-white/10 transition-colors hover:border-indigo-500/50"
+              title="Ver imagen completa"
+            >
+              <img src={newImage ?? product.imageUrl!} alt={product.name} className="h-full w-full object-cover" />
+            </button>
+          ) : (
+            <div className="flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/5">
+              <ImageIcon size={28} className="text-slate-600" />
+            </div>
+          )}
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-slate-300">Imagen del producto</p>
+            <label className="flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-white/10 px-3 py-1.5 text-sm text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-200">
+              <Camera size={14} />
+              {(newImage ?? product.imageUrl) ? 'Cambiar imagen' : 'Agregar imagen'}
+              <input type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
+            </label>
+            {newImage && (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleSaveImage}
+                  disabled={savingImage}
+                  className="rounded-xl bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+                >
+                  {savingImage ? 'Guardando...' : 'Guardar imagen'}
+                </button>
+                <button
+                  onClick={() => setNewImage(null)}
+                  className="rounded-xl border border-white/10 px-3 py-1.5 text-sm text-slate-400 hover:bg-white/5"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Info cards */}
@@ -180,6 +257,27 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           </form>
         </Modal>
       </div>
+
+      {/* Lightbox */}
+      {lightboxUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm"
+          onClick={() => setLightboxUrl(null)}
+        >
+          <button
+            onClick={() => setLightboxUrl(null)}
+            className="absolute right-4 top-4 rounded-xl border border-white/10 bg-black/40 p-2 text-slate-300 hover:bg-white/10"
+          >
+            <X size={20} />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="Vista completa"
+            className="max-h-[90vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </ModuleGate>
   );
 }
