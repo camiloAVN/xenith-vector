@@ -65,6 +65,13 @@ enum StockItemStatus {
   RETIRED
 }
 
+enum RepairStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
 enum ItemCondition {
   NEW
   GOOD
@@ -334,6 +341,7 @@ model Tenant {
   checklists       Checklist[]
   checklistItems   ChecklistItem[]
   pdfTemplate      PdfTemplate?
+  repairs          Repair[]
 }
 
 model PdfTemplate {
@@ -409,6 +417,7 @@ model User {
   reportedProjectTasks ProjectTask[]   @relation("ProjectTaskReporter")
   createdPackages      Package[]       @relation("PackageCreator")
   createdChecklists    Checklist[]     @relation("ChecklistCreator")
+  reportedRepairs      Repair[]        @relation("RepairReporter")
 
   @@unique([tenantId, email])
   @@index([tenantId, isActive])
@@ -680,6 +689,7 @@ model StockItem {
   rfidTag         RfidTag?         @relation(fields: [rfidTagId], references: [id])
   movements       StockMovement[]
   eventEquipments EventEquipment[]
+  repairs         Repair[]
 
   @@unique([tenantId, serialNumber])
   @@index([tenantId, productId, status])
@@ -707,6 +717,31 @@ model StockMovement {
 
   @@index([tenantId, stockItemId, createdAt])
   @@index([tenantId, type, createdAt])
+}
+
+model Repair {
+  id                 String          @id @default(cuid())
+  tenantId           String
+  stockItemId        String
+  reportedById       String
+  failureDescription String
+  estimatedCost      Decimal?        @db.Decimal(15, 2)
+  actualCost         Decimal?        @db.Decimal(15, 2)
+  startDate          DateTime        @default(now())
+  endDate            DateTime?
+  technicianName     String?
+  status             RepairStatus    @default(OPEN)
+  resolution         String?
+  returnStatus       StockItemStatus @default(AVAILABLE)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stockItem StockItem @relation(fields: [stockItemId], references: [id])
+  reporter  User      @relation("RepairReporter", fields: [reportedById], references: [id])
+
+  @@index([tenantId, status])
+  @@index([tenantId, stockItemId])
 }
 
 // ─── RFID models (prepared for Phase 7) ──────────────────────────────────────

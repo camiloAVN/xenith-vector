@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { StockItemsService } from './stock-items.service';
 import { CreateStockItemDto } from './dto/create-stock-item.dto';
+import { UpdateStockItemDto } from './dto/update-stock-item.dto';
 import { CheckOutDto, CheckInDto, BulkCreateDto, MaintenanceDto } from './dto/stock-movement.dto';
 import { ModuleGuard } from '../../../common/guards/module.guard';
 import { RequireModule } from '../../../common/decorators/require-module.decorator';
@@ -48,7 +49,7 @@ export class StockItemsController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: Partial<CreateStockItemDto>, @CurrentTenantId() tenantId: string) {
+  update(@Param('id') id: string, @Body() dto: UpdateStockItemDto, @CurrentTenantId() tenantId: string) {
     return this.svc.update(id, dto, tenantId);
   }
 

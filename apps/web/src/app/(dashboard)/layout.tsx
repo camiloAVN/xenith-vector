@@ -29,6 +29,7 @@ import {
   FolderKanban,
   Boxes,
   ClipboardList,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/providers/auth-provider';
@@ -108,6 +109,7 @@ function InventoryNavGroup({ currentPath, onNavigate }: { currentPath: string; o
           <NavItem href="/inventory/movements" icon={ArrowRightLeft} label="Movimientos" currentPath={currentPath} onClick={onNavigate} indent />
           <NavItem href="/inventory/locations" icon={MapPin} label="Ubicaciones" currentPath={currentPath} onClick={onNavigate} indent />
           <NavItem href="/inventory/quick" icon={Zap} label="Checkout Rápido" currentPath={currentPath} onClick={onNavigate} indent />
+          <NavItem href="/inventory/repair" icon={Wrench} label="Reparaciones" currentPath={currentPath} onClick={onNavigate} indent />
         </div>
       )}
     </div>

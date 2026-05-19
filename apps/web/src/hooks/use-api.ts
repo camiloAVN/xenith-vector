@@ -59,7 +59,10 @@ export function usePatch<TData = unknown, TBody = unknown>(
   messages?: MutationMessages,
 ) {
   return useApiMutation<TData, TBody & { id: string }>(
-    (vars) => apiPatch<TData>(pathFn(vars), vars as object),
+    (vars) => {
+      const { id, ...body } = vars as { id: string } & Record<string, unknown>;
+      return apiPatch<TData>(pathFn(vars), body);
+    },
     invalidateKeys,
     messages,
   );

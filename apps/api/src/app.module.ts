@@ -23,6 +23,7 @@ import { ProjectsModule } from './modules/projects/projects.module';
 import { PackagesModule } from './modules/packages/packages.module';
 import { ChecklistModule } from './modules/checklist/checklist.module';
 import { PdfTemplateModule } from './modules/pdf-template/pdf-template.module';
+import { RepairsModule } from './modules/repairs/repairs.module';
 import { NotificationsModule } from './core/notifications/notifications.module';
 import { SuperAdminModule } from './core/super-admin/super-admin.module';
 import { validate } from './config/env.validation';
@@ -60,6 +61,7 @@ import { validate } from './config/env.validation';
     PackagesModule,
     ChecklistModule,
     PdfTemplateModule,
+    RepairsModule,
     NotificationsModule,
     SuperAdminModule,
   ],

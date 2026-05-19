@@ -2,13 +2,15 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Plus, Camera, ImageIcon, X } from 'lucide-react';
+import { ArrowLeft, Plus, Camera, ImageIcon, X, Pencil, Wrench } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiPatch } from '@/lib/api-client';
 import { useProduct } from '@/modules/inventory/hooks/use-products';
-import { useStockItems, useBulkCreateStockItems } from '@/modules/inventory/hooks/use-stock-items';
+import { useUpdateProduct } from '@/modules/inventory/hooks/use-products';
+import { useStockItems, useBulkCreateStockItems, useUpdateStockItem } from '@/modules/inventory/hooks/use-stock-items';
 import { useMovements } from '@/modules/inventory/hooks/use-movements';
 import { useLocationsFlat } from '@/modules/inventory/hooks/use-locations';
+import { useCategories } from '@/modules/inventory/hooks/use-categories';
 import { StockStatusBadge } from '@/modules/inventory/components/stock-status-badge';
 import { DataTable, type Column } from '@/components/ui/data-table';
 import { Badge } from '@/components/ui/badge';
@@ -31,18 +33,44 @@ const MOVEMENT_VARIANTS: Record<string, 'warning' | 'success' | 'info' | 'purple
   LOST: 'danger', FOUND: 'success', ADJUSTMENT: 'slate',
 };
 
-const ITEM_COLUMNS: Column<StockItem>[] = [
-  { key: 'serialNumber', header: 'Serial', render: (i) => i.serialNumber ?? <span className="text-slate-500">Sin serial</span> },
-  { key: 'barcode', header: 'Código', render: (i) => i.barcode ?? '—' },
-  { key: 'location', header: 'Ubicación', render: (i) => (i as any).location?.name ?? '—' },
-  { key: 'status', header: 'Estado', render: (i) => <StockStatusBadge status={i.status} /> },
-  { key: 'condition', header: 'Condición', render: (i) => {
-    const variants: Record<string, any> = { NEW: 'success', GOOD: 'info', FAIR: 'warning', DAMAGED: 'danger' };
-    const labels: Record<string, string> = { NEW: 'Nuevo', GOOD: 'Bueno', FAIR: 'Regular', DAMAGED: 'Dañado' };
-    return <Badge variant={variants[i.condition] ?? 'default'}>{labels[i.condition] ?? i.condition}</Badge>;
-  }},
-  { key: 'lastMovementAt', header: 'Último movimiento', render: (i) => i.lastMovementAt ? format(new Date(i.lastMovementAt), 'd MMM yyyy', { locale: es }) : '—' },
-];
+function buildItemColumns(
+  onEdit: (item: StockItem) => void,
+): Column<StockItem>[] {
+  return [
+    { key: 'serialNumber', header: 'Serial', render: (i) => i.serialNumber ?? <span className="text-slate-500">Sin serial</span> },
+    { key: 'barcode', header: 'Código', render: (i) => i.barcode ?? '—' },
+    { key: 'location', header: 'Ubicación', render: (i) => (i as any).location?.name ?? '—' },
+    { key: 'status', header: 'Estado', render: (i) => <StockStatusBadge status={i.status} /> },
+    { key: 'condition', header: 'Condición', render: (i) => {
+      const variants: Record<string, any> = { NEW: 'success', GOOD: 'info', FAIR: 'warning', DAMAGED: 'danger' };
+      const labels: Record<string, string> = { NEW: 'Nuevo', GOOD: 'Bueno', FAIR: 'Regular', DAMAGED: 'Dañado' };
+      return <Badge variant={variants[i.condition] ?? 'default'}>{labels[i.condition] ?? i.condition}</Badge>;
+    }},
+    { key: 'lastMovementAt', header: 'Último movimiento', render: (i) => i.lastMovementAt ? format(new Date(i.lastMovementAt), 'd MMM yyyy', { locale: es }) : '—' },
+    {
+      key: 'actions',
+      header: '',
+      render: (i) => (
+        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+          <button
+            onClick={() => onEdit(i)}
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-white/5 hover:text-slate-200"
+            title="Editar ítem"
+          >
+            <Pencil size={14} />
+          </button>
+          <Link
+            href={`/inventory/repair?itemId=${i.id}`}
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-amber-500/10 hover:text-amber-400"
+            title="Enviar a reparación"
+          >
+            <Wrench size={14} />
+          </Link>
+        </div>
+      ),
+    },
+  ];
+}
 
 const MOVEMENT_COLUMNS: Column<StockMovement>[] = [
   { key: 'createdAt', header: 'Fecha', render: (m) => format(new Date(m.createdAt), 'd MMM yyyy HH:mm', { locale: es }) },
@@ -62,6 +90,135 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
+function EditItemModal({ item, onClose, locationOptions }: {
+  item: StockItem;
+  onClose: () => void;
+  locationOptions: { id: string; name: string }[];
+}) {
+  const updateItem = useUpdateStockItem();
+  const [serial, setSerial] = useState(item.serialNumber ?? '');
+  const [barcode, setBarcode] = useState(item.barcode ?? '');
+  const [condition, setCondition] = useState(item.condition ?? 'GOOD');
+  const [status, setStatus] = useState(item.status ?? 'AVAILABLE');
+  const [locationId, setLocationId] = useState((item as any).locationId ?? '');
+  const [notes, setNotes] = useState((item as any).notes ?? '');
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await updateItem.mutateAsync({
+      id: item.id,
+      serialNumber: serial || undefined,
+      barcode: barcode || undefined,
+      condition: condition as any,
+      status: status as any,
+      locationId: locationId || undefined,
+      notes: notes || undefined,
+    });
+    onClose();
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Editar Ítem de Stock">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormField label="Número de Serie" value={serial} onChange={(e) => setSerial(e.target.value)} />
+        <FormField label="Código de Barras" value={barcode} onChange={(e) => setBarcode(e.target.value)} />
+        <FormField as="select" label="Condición" value={condition} onChange={(e) => setCondition(e.target.value)}>
+          <option value="NEW">Nuevo</option>
+          <option value="GOOD">Bueno</option>
+          <option value="FAIR">Regular</option>
+          <option value="DAMAGED">Dañado</option>
+        </FormField>
+        <FormField as="select" label="Estado" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="AVAILABLE">Disponible</option>
+          <option value="RENTED">En Renta</option>
+          <option value="MAINTENANCE">Mantenimiento</option>
+          <option value="LOST">Perdido</option>
+          <option value="RETIRED">Retirado</option>
+        </FormField>
+        <FormField as="select" label="Ubicación" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+          <option value="">Sin ubicación</option>
+          {locationOptions.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </FormField>
+        <FormField as="textarea" label="Notas" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <div className="flex justify-end gap-3 pt-2">
+          <button type="button" onClick={onClose} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5">
+            Cancelar
+          </button>
+          <button type="submit" disabled={updateItem.isPending} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+            {updateItem.isPending ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function EditProductModal({ productId, product, onClose }: {
+  productId: string;
+  product: any;
+  onClose: () => void;
+}) {
+  const updateProduct = useUpdateProduct();
+  const { data: categories } = useCategories();
+  const [name, setName] = useState(product.name ?? '');
+  const [sku, setSku] = useState(product.sku ?? '');
+  const [categoryId, setCategoryId] = useState(product.categoryId ?? '');
+  const [description, setDescription] = useState(product.description ?? '');
+  const [rentalPrice, setRentalPrice] = useState(String(product.dailyRentalPrice ?? ''));
+  const [replacementCost, setReplacementCost] = useState(String(product.replacementValue ?? ''));
+  const [isActive, setIsActive] = useState(product.isActive ?? true);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await updateProduct.mutateAsync({
+      id: productId,
+      name: name || undefined,
+      sku: sku || undefined,
+      categoryId: categoryId || undefined,
+      description: description || undefined,
+      dailyRentalPrice: rentalPrice ? Number(rentalPrice) : undefined,
+      replacementValue: replacementCost ? Number(replacementCost) : undefined,
+      isActive,
+    });
+    onClose();
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Editar Producto">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormField label="Nombre" required value={name} onChange={(e) => setName(e.target.value)} />
+        <FormField label="SKU" required value={sku} onChange={(e) => setSku(e.target.value)} />
+        <FormField as="select" label="Categoría" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <option value="">Sin categoría</option>
+          {(categories ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </FormField>
+        <FormField as="textarea" label="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <div className="grid grid-cols-2 gap-4">
+          <FormField label="Precio de Renta" type="number" value={rentalPrice} onChange={(e) => setRentalPrice(e.target.value)} />
+          <FormField label="Costo de Reposición" type="number" value={replacementCost} onChange={(e) => setReplacementCost(e.target.value)} />
+        </div>
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+            className="h-4 w-4 rounded border-white/20 bg-white/5 accent-indigo-500"
+          />
+          <span className="text-sm text-slate-300">Producto activo</span>
+        </label>
+        <div className="flex justify-end gap-3 pt-2">
+          <button type="button" onClick={onClose} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5">
+            Cancelar
+          </button>
+          <button type="submit" disabled={updateProduct.isPending} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+            {updateProduct.isPending ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [tab, setTab] = useState<'items' | 'movements'>('items');
@@ -72,6 +229,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const [newImage, setNewImage] = useState<string | null>(null);
   const [savingImage, setSavingImage] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [editProductOpen, setEditProductOpen] = useState(false);
+  const [editItem, setEditItem] = useState<StockItem | null>(null);
 
   const queryClient = useQueryClient();
 
@@ -131,6 +290,13 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             <p className="mt-0.5 text-sm text-slate-400">SKU: {product.sku} · {product.category?.name ?? 'Sin categoría'}</p>
           </div>
           <Badge variant={product.isActive ? 'success' : 'danger'}>{product.isActive ? 'Activo' : 'Inactivo'}</Badge>
+          <button
+            onClick={() => setEditProductOpen(true)}
+            className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white"
+          >
+            <Pencil size={14} />
+            Editar Producto
+          </button>
         </div>
 
         {/* Image section */}
@@ -231,7 +397,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                 Agregar Items
               </button>
             </div>
-            <DataTable columns={ITEM_COLUMNS} data={items} keyField="id" emptyMessage="Sin items de stock" />
+            <DataTable columns={buildItemColumns((item) => setEditItem(item))} data={items} keyField="id" emptyMessage="Sin items de stock" />
           </div>
         )}
 
@@ -256,6 +422,22 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             </div>
           </form>
         </Modal>
+
+        {editItem && (
+          <EditItemModal
+            item={editItem}
+            onClose={() => setEditItem(null)}
+            locationOptions={locs ?? []}
+          />
+        )}
+
+        {editProductOpen && (
+          <EditProductModal
+            productId={id}
+            product={product}
+            onClose={() => setEditProductOpen(false)}
+          />
+        )}
       </div>
 
       {/* Lightbox */}

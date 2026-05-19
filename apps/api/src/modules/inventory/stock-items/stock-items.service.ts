@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../../database/prisma.service';
 import { CreateStockItemDto } from './dto/create-stock-item.dto';
+import { UpdateStockItemDto } from './dto/update-stock-item.dto';
 import { CheckOutDto, CheckInDto, BulkCreateDto, MaintenanceDto } from './dto/stock-movement.dto';
 import { MovementType, Prisma, StockItemStatus } from '@prisma/client';
 
@@ -103,7 +104,7 @@ export class StockItemsService {
     return items;
   }
 
-  async update(id: string, dto: Partial<CreateStockItemDto>, tenantId: string) {
+  async update(id: string, dto: UpdateStockItemDto, tenantId: string) {
     await this.findById(id, tenantId);
     return this.prisma.stockItem.update({ where: { id }, data: dto, include: ITEM_INCLUDE });
   }

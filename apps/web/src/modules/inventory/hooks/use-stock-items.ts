@@ -1,4 +1,4 @@
-import { useApiQuery, usePost, useApiMutation } from '@/hooks/use-api';
+import { useApiQuery, usePost, useApiMutation, usePatch } from '@/hooks/use-api';
 import { apiPost } from '@/lib/api-client';
 import type { StockItem, PaginatedResponse } from '@xenith/shared-types';
 
@@ -8,6 +8,7 @@ interface StockFilter {
   locationId?: string;
   search?: string;
   page?: number;
+  pageSize?: number;
 }
 
 function buildQuery(filters: StockFilter) {
@@ -17,6 +18,7 @@ function buildQuery(filters: StockFilter) {
   if (filters.locationId) p.set('locationId', filters.locationId);
   if (filters.search) p.set('search', filters.search);
   if (filters.page && filters.page > 1) p.set('page', String(filters.page));
+  if (filters.pageSize) p.set('pageSize', String(filters.pageSize));
   const qs = p.toString();
   return `/stock-items${qs ? `?${qs}` : ''}`;
 }
@@ -64,6 +66,14 @@ export function useCheckIn(filters: StockFilter = {}) {
     (data) => apiPost('/stock-items/check-in', data),
     [['stock-items', filters], ['products', 'stats'], ['movements']],
     { success: 'Check-in registrado' },
+  );
+}
+
+export function useUpdateStockItem() {
+  return usePatch<StockItem, Partial<StockItem>>(
+    (vars) => `/stock-items/${vars.id}`,
+    [['stock-items'], ['products']],
+    { success: 'Ítem actualizado' },
   );
 }
 
